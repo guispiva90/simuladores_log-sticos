@@ -1,0 +1,2308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Integrado: Frota, Carga e Multi-Rotas</title>
+  <style>
+    /* ==========================================================================
+       DESIGN SYSTEM & VARIÁVEIS (ALTO CONTRASTE PARA PROJEÇÃO EM AULA)
+       ========================================================================== */
+    :root {
+      --bg-app: #eef2f6;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+
+      /* Cores das Rotas */
+      --r1-main: #2563eb;
+      --r1-bg: #eff6ff;
+      --r1-border: #93c5fd;
+
+      --r2-main: #ea580c;
+      --r2-bg: #fff7ed;
+      --r2-border: #fdba74;
+
+      --r3-main: #7c3aed;
+      --r3-bg: #f5f3ff;
+      --r3-border: #c4b5fd;
+
+      /* Status */
+      --ok: #16a34a;
+      --ok-bg: #dcfce7;
+      --warn: #d97706;
+      --warn-bg: #fef3c7;
+      --danger: #dc2626;
+      --danger-bg: #fee2e2;
+      --cold: #0284c7;
+      --cold-bg: #e0f2fe;
+
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.18);
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       CABEÇALHO / BARRA DE CONTROLE
+       ========================================================================== */
+    .topbar {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .brand span {
+      display: block;
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 500;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scenario-select {
+      background: #1e293b;
+      color: #ffffff;
+      border: 1px solid #334155;
+      border-radius: var(--radius-sm);
+      padding: 7px 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      max-width: 290px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; }
+
+    .btn-warning { background: #f59e0b; color: #0f172a; }
+    .btn-warning:hover { background: #d97706; color: #fff; }
+
+    .btn-purple { background: #7c3aed; color: #fff; }
+    .btn-purple:hover { background: #6d28d9; }
+
+    .btn-dark { background: #334155; color: #f8fafc; }
+    .btn-dark:hover { background: #475569; }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-outline:hover { background: #f1f5f9; }
+
+    .btn-sm {
+      padding: 4px 8px;
+      font-size: 12px;
+    }
+
+    /* ==========================================================================
+       BANNER DE IMPREVISTO / TOAST
+       ========================================================================== */
+    .event-banner {
+      display: none;
+      background: #fef2f2;
+      border-bottom: 2px solid #dc2626;
+      color: #991b1b;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .event-banner.active {
+      display: flex;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      animation: fadeUp 0.2s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       LAYOUT PRINCIPAL (3 COLUNAS NO DESKTOP, RESPONSIVO NO MOBILE)
+       ========================================================================== */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 325px 1fr 400px;
+      gap: 12px;
+      padding: 12px;
+      height: calc(100vh - 58px);
+      min-height: 620px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .panel-header {
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+    }
+
+    /* ==========================================================================
+       PAINEL ESQUERDO: FILA DE PEDIDOS
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      gap: 6px;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #fff;
+      flex-shrink: 0;
+    }
+
+    .filter-pill {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .filter-pill.active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+
+    .order-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 8px;
+      background: #ffffff;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .order-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    .order-card.assigned-1 { border-left: 5px solid var(--r1-main); background: #fafcff; }
+    .order-card.assigned-2 { border-left: 5px solid var(--r2-main); background: #fffcfa; }
+    .order-card.assigned-3 { border-left: 5px solid var(--r3-main); background: #fcfaff; }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .order-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .order-neighborhood {
+      font-size: 11px;
+      color: var(--text-light);
+      font-weight: 600;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-normal { background: #e2e8f0; color: #334155; }
+    .badge-fragil { background: #fef3c7; color: #92400e; }
+    .badge-pesada { background: #e0e7ff; color: #3730a3; }
+    .badge-refrigerada { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+
+    .badge-r1 { background: var(--r1-main); color: #fff; }
+    .badge-r2 { background: var(--r2-main); color: #fff; }
+    .badge-r3 { background: var(--r3-main); color: #fff; }
+
+    .order-specs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+      background: var(--bg-subtle);
+      padding: 5px 7px;
+      border-radius: 6px;
+    }
+
+    .order-specs strong {
+      color: var(--text-main);
+    }
+
+    .order-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-add-route {
+      flex: 1;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 12px;
+      padding: 5px 8px;
+    }
+
+    /* ==========================================================================
+       PAINEL CENTRAL: MAPA INTERATIVO SVG
+       ========================================================================== */
+    .map-panel {
+      position: relative;
+    }
+
+    .map-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .sim-clock {
+      background: #0f172a;
+      color: #38bdf8;
+      font-family: monospace;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+    }
+
+    .map-stage {
+      flex: 1;
+      position: relative;
+      background: #e2e8f0;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #cityMap {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .map-node {
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .map-node:hover circle.node-bg {
+      stroke-width: 3.5;
+    }
+
+    .map-hint {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border-radius: 6px;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       PAINEL DIREITO: GESTÃO DE ROTAS, FROTA E TELEMETRIA
+       ========================================================================== */
+    .route-tabs {
+      display: flex;
+      gap: 4px;
+      padding: 8px 10px 0 10px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .route-tab {
+      flex: 1;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 8px 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #e2e8f0;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s;
+    }
+
+    .route-tab.active-1 { background: var(--r1-main); color: #fff; border-color: var(--r1-main); }
+    .route-tab.active-2 { background: var(--r2-main); color: #fff; border-color: var(--r2-main); }
+    .route-tab.active-3 { background: var(--r3-main); color: #fff; border-color: var(--r3-main); }
+
+    .route-tab-add {
+      flex: 0 0 auto;
+      padding: 8px 10px;
+      background: #ffffff;
+      color: var(--r3-main);
+      border: 1px dashed var(--r3-main);
+      border-bottom: none;
+    }
+
+    .route-tab-add:hover {
+      background: var(--r3-bg);
+    }
+
+    .vehicle-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 10px;
+    }
+
+    .vehicle-box label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-light);
+      margin-bottom: 4px;
+    }
+
+    .vehicle-select {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      background: #ffffff;
+      cursor: pointer;
+      margin-bottom: 7px;
+    }
+
+    .vehicle-specs-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      font-size: 11px;
+    }
+
+    .v-spec {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 6px;
+      text-align: center;
+    }
+
+    .v-spec span {
+      display: block;
+      color: var(--text-light);
+      font-size: 10px;
+    }
+
+    .v-spec strong {
+      color: var(--text-main);
+      font-size: 11.5px;
+    }
+
+    /* Medidores de Carga */
+    .meters-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .meter-row {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+    }
+
+    .meter-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .progress-track {
+      height: 10px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease, background 0.2s ease;
+    }
+
+    .fill-ok { background: var(--ok); }
+    .fill-warn { background: var(--warn); }
+    .fill-danger { background: var(--danger); }
+
+    .alert-box {
+      background: var(--danger-bg);
+      border: 1.5px solid var(--danger);
+      color: #991b1b;
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    /* Lista de Paradas */
+    .stops-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .stops-header h3 {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .stop-item {
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 8px;
+      margin-bottom: 6px;
+      background: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stop-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .stop-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stop-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stop-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .status-ok { background: var(--ok-bg); color: #166534; }
+    .status-late { background: var(--danger-bg); color: #991b1b; }
+    .status-wait { background: var(--warn-bg); color: #92400e; }
+
+    .stop-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border-radius: 4px;
+      width: 24px;
+      height: 22px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn:hover { background: #e2e8f0; }
+    .icon-btn.del { color: var(--danger); border-color: #fca5a5; background: #fef2f2; }
+    .icon-btn.del:hover { background: #fee2e2; }
+
+    .empty-state {
+      text-align: center;
+      padding: 22px 12px;
+      color: var(--text-light);
+      font-size: 12.5px;
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      background: var(--bg-subtle);
+    }
+
+    /* Rodapé Consolidado */
+    .summary-footer {
+      border-top: 2px solid var(--border);
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 10px 12px;
+      flex-shrink: 0;
+    }
+
+    .summary-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: #94a3b8;
+      font-weight: 700;
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .kpi-card {
+      background: #1e293b;
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .kpi-card span {
+      display: block;
+      font-size: 10px;
+      color: #94a3b8;
+    }
+
+    .kpi-card strong {
+      font-size: 13.5px;
+      color: #ffffff;
+    }
+
+    .kpi-card.kpi-danger strong { color: #f87171; }
+    .kpi-card.kpi-ok strong { color: #4ade80; }
+
+    /* ==========================================================================
+       MODAIS (AJUDA & AVALIAÇÃO)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      font-size: 13.5px;
+      color: var(--text-main);
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .score-hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .score-circle {
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 24px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .score-circle small {
+      font-size: 10px;
+      font-weight: 600;
+      opacity: 0.9;
+    }
+
+    .criteria-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .criteria-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      background: #ffffff;
+    }
+
+    .criteria-card h4 {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .criteria-card .pts {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .diag-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .diag-list li {
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .diag-ok { background: var(--ok-bg); color: #166534; }
+    .diag-warn { background: var(--warn-bg); color: #92400e; }
+    .diag-err { background: var(--danger-bg); color: #991b1b; }
+
+    .help-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px 0;
+      font-size: 12px;
+    }
+
+    .help-table th, .help-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+
+    .help-table th {
+      background: var(--bg-subtle);
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       RESPONSIVIDADE
+       ========================================================================== */
+    @media (max-width: 1180px) {
+      .workspace {
+        grid-template-columns: 290px 1fr 350px;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .map-stage {
+        min-height: 400px;
+      }
+      .panel {
+        max-height: none;
+      }
+      .criteria-list {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO / BARRA DE CONTROLE -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🚚</div>
+      <div>
+        <h1>Simulador Integrado: Frota, Carga e Multi-Rotas</h1>
+        <span>Logística &amp; Transporte • Last Mile, Cubagem, Peso e Janelas de Entrega</span>
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <select id="scenarioSelect" class="scenario-select" aria-label="Cenário Pedagógico">
+        <option value="0">1. Distribuição Urbana Mista</option>
+        <option value="1">2. Cargas Pesadas vs. Volumosas</option>
+        <option value="2">3. Carga Refrigerada e Janelas Críticas</option>
+      </select>
+      <button class="btn btn-dark" id="btnRandom" title="Gerar um novo cenário aleatório">🎲 Novo Cenário</button>
+      <button class="btn btn-success" id="btnSimulate">▶ Simular Rotas</button>
+      <button class="btn btn-warning" id="btnEvent">⚡ Imprevisto</button>
+      <button class="btn btn-purple" id="btnEvaluate">📊 Avaliar Operação</button>
+      <button class="btn btn-dark" id="btnReset">↺ Resetar</button>
+      <button class="btn btn-dark" id="btnHelp">❓ Regras / Ajuda</button>
+    </div>
+  </header>
+
+  <!-- BANNER DE IMPREVISTO ATIVO -->
+  <div id="eventBanner" class="event-banner">
+    <span id="eventBannerText">⚡ Imprevisto ativo!</span>
+    <button class="btn btn-sm btn-outline" id="btnClearEvent">Remover Imprevisto</button>
+  </div>
+
+  <!-- ÁREA DE TRABALHO (3 PAINÉIS) -->
+  <main class="workspace">
+
+    <!-- PAINEL ESQUERDO: FILA DE PEDIDOS -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📦 Fila de Pedidos (<span id="orderCountBadge">0/0</span>)</div>
+        <span id="activeRouteIndicator" class="badge badge-r1">Alocando: Rota 1</span>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-pill active" data-filter="all">Todos</button>
+        <button class="filter-pill" data-filter="pending">Pendentes</button>
+        <button class="filter-pill" data-filter="assigned">Alocados</button>
+      </div>
+      <div class="panel-body" id="ordersList"></div>
+    </section>
+
+    <!-- PAINEL CENTRAL: MAPA URBANO INTERATIVO (SVG) -->
+    <section class="panel map-panel">
+      <div class="map-toolbar">
+        <div class="map-legend">
+          <span class="legend-item"><span class="dot" style="background:#0f172a"></span>CD</span>
+          <span class="legend-item"><span class="dot" style="background:#2563eb"></span>Rota 1</span>
+          <span class="legend-item"><span class="dot" style="background:#ea580c"></span>Rota 2</span>
+          <span class="legend-item"><span class="dot" style="background:#7c3aed"></span>Rota 3</span>
+          <span style="color:#cbd5e1">|</span>
+          <span class="legend-item"><span class="dot" style="background:#16a34a"></span>Livre</span>
+          <span class="legend-item"><span class="dot" style="background:#eab308"></span>Moderado</span>
+          <span class="legend-item"><span class="dot" style="background:#dc2626"></span>Engarrafado</span>
+        </div>
+        <div class="sim-clock" id="simClock">08:00</div>
+      </div>
+
+      <div class="map-stage">
+        <svg id="cityMap" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="map-hint">💡 Clique em um cliente no mapa para adicioná-lo à rota ativa (ou destacá-lo).</div>
+      </div>
+    </section>
+
+    <!-- PAINEL DIREITO: GESTÃO DE ROTAS, FROTA E TELEMETRIA -->
+    <section class="panel">
+      <div class="route-tabs" id="routeTabs"></div>
+
+      <div class="panel-body" id="routePanelBody">
+        <!-- Seletor de Veículo -->
+        <div class="vehicle-box">
+          <label for="vehicleSelect">Veículo da Rota Ativa</label>
+          <select id="vehicleSelect" class="vehicle-select"></select>
+          <div class="vehicle-specs-grid" id="vehicleSpecs"></div>
+        </div>
+
+        <!-- Alertas Críticos da Rota -->
+        <div id="routeAlerts" class="alert-box" style="display:none;"></div>
+
+        <!-- Medidores de Peso e Volume -->
+        <div class="meters-box">
+          <div class="meter-row">
+            <div class="meter-header">
+              <span>⚖️ Peso da Carga</span>
+              <span id="weightText">0 / 0 kg (0%)</span>
+            </div>
+            <div class="progress-track">
+              <div id="weightBar" class="progress-fill fill-ok" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="meter-row">
+            <div class="meter-header">
+              <span>📐 Volume / Cubagem</span>
+              <span id="volumeText">0,0 / 0,0 m³ (0%)</span>
+            </div>
+            <div class="progress-track">
+              <div id="volumeBar" class="progress-fill fill-ok" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lista de Paradas da Rota -->
+        <div class="stops-header">
+          <h3>Sequência de Paradas (Saída CD: 08:00)</h3>
+          <button class="btn btn-sm btn-outline" id="btnClearRoute">Limpar Rota</button>
+        </div>
+        <div id="stopsList"></div>
+      </div>
+
+      <!-- RODAPÉ CONSOLIDADO -->
+      <div class="summary-footer">
+        <div class="summary-title">
+          <span>Resumo Consolidado da Operação</span>
+          <span id="globalAlertBadge" style="color:#4ade80;">✓ Sem violações</span>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span>Alocados</span>
+            <strong id="kpiAllocated">0/0</strong>
+          </div>
+          <div class="kpi-card" id="kpiOtifCard">
+            <span>OTIF Global</span>
+            <strong id="kpiOtif">0%</strong>
+          </div>
+          <div class="kpi-card">
+            <span>Distância</span>
+            <strong id="kpiDist">0 km</strong>
+          </div>
+          <div class="kpi-card">
+            <span>Custo Total</span>
+            <strong id="kpiCost">R$ 0</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CONTAINER DE TOASTS -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- MODAL: AVALIAÇÃO DA OPERAÇÃO -->
+  <div class="modal-backdrop" id="evalModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📊 Avaliação Pedagógica da Operação</h2>
+        <button class="modal-close" data-close="evalModal">&times;</button>
+      </div>
+      <div class="modal-body" id="evalModalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="evalModal">Voltar ao Planejamento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: REGRAS E AJUDA -->
+  <div class="modal-backdrop" id="helpModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>❓ Regras do Simulador e Ficha da Frota</h2>
+        <button class="modal-close" data-close="helpModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p style="margin-bottom:10px;">
+          <strong>Objetivo:</strong> Alocar todos os pedidos saindo do <strong>CD às 08:00</strong> em <strong>pelo menos 2 rotas</strong> (ou 3, se necessário), escolhendo veículos adequados, respeitando <strong>peso (kg)</strong>, <strong>volume/cubagem (m³)</strong>, <strong>restrição térmica (Refrigerada)</strong> e <strong>janelas de entrega</strong>.
+        </p>
+
+        <h3 style="font-size:14px; margin:10px 0 6px;">🚚 Ficha Técnica da Frota (Combustível: R$ 6,20/L)</h3>
+        <table class="help-table">
+          <thead>
+            <tr>
+              <th>Veículo</th>
+              <th>Peso Máx.</th>
+              <th>Volume Máx.</th>
+              <th>Consumo</th>
+              <th>Vel. Base</th>
+              <th>Custo Fixo</th>
+              <th>Térmica</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Fiorino / Utilitário Leve</td><td>650 kg</td><td>3,3 m³</td><td>11 km/L</td><td>36 km/h</td><td>R$ 120</td><td>Não</td></tr>
+            <tr><td>Van Furgão</td><td>1.500 kg</td><td>10,5 m³</td><td>9 km/L</td><td>34 km/h</td><td>R$ 190</td><td>Não</td></tr>
+            <tr><td>Van Refrigerada</td><td>1.200 kg</td><td>8,5 m³</td><td>8 km/L</td><td>32 km/h</td><td>R$ 260</td><td><strong>Sim ❄️</strong></td></tr>
+            <tr><td>VUC Urbano Baú</td><td>3.000 kg</td><td>18,0 m³</td><td>7 km/L</td><td>30 km/h</td><td>R$ 280</td><td>Não</td></tr>
+            <tr><td>Caminhão Toco</td><td>6.000 kg</td><td>35,0 m³</td><td>5 km/L</td><td>26 km/h</td><td>R$ 420</td><td>Não</td></tr>
+          </tbody>
+        </table>
+
+        <h3 style="font-size:14px; margin:10px 0 6px;">📋 Critérios de Avaliação (0 a 100 pontos)</h3>
+        <ul style="padding-left:18px; display:flex; flex-direction:column; gap:5px;">
+          <li><strong>Cobertura (25 pts):</strong> Todos os pedidos do cenário devem estar alocados em alguma rota.</li>
+          <li><strong>Conformidade de Carga (30 pts):</strong> Zero excesso de peso (&gt;100%), zero excesso de cubagem (&gt;100%) e nenhuma carga refrigerada em veículo comum.</li>
+          <li><strong>Pontualidade OTIF Global (25 pts):</strong> Entregas realizadas dentro da janela do cliente (chegar antes gera espera até a abertura; chegar depois conta como atraso).</li>
+          <li><strong>Eficiência de Frota e Custo (20 pts):</strong> Evitar subutilização extrema de veículos grandes (ex: usar Caminhão Toco com menos de 35% de peso e volume) e otimizar a quilometragem.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="helpModal">Entendi, vamos planejar!</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. DADOS MESTRES: FROTA, CONSTANTES E CENÁRIOS PEDAGÓGICOS
+       ========================================================================== */
+    const FUEL_PRICE = 6.20; // R$ por litro
+    const START_TIME_MIN = 8 * 60; // 08:00 em minutos
+    const CD_POS = { x: 400, y: 300, name: "CD Central" };
+    const PX_TO_KM = 0.042; // Escala do mapa SVG (100px = 4,2 km)
+
+    const VEHICLES = [
+      { id: "fiorino", name: "Fiorino / Utilitário Leve", maxWeight: 650,  maxVol: 3.3,  kmL: 11, speed: 36, fixedCost: 120, refrigerated: false },
+      { id: "van",     name: "Van Furgão",                maxWeight: 1500, maxVol: 10.5, kmL: 9,  speed: 34, fixedCost: 190, refrigerated: false },
+      { id: "van_ref", name: "Van Refrigerada",           maxWeight: 1200, maxVol: 8.5,  kmL: 8,  speed: 32, fixedCost: 260, refrigerated: true  },
+      { id: "vuc",     name: "VUC Urbano Baú",            maxWeight: 3000, maxVol: 18.0, kmL: 7,  speed: 30, fixedCost: 280, refrigerated: false },
+      { id: "toco",    name: "Caminhão Toco",             maxWeight: 6000, maxVol: 35.0, kmL: 5,  speed: 26, fixedCost: 420, refrigerated: false }
+    ];
+
+    const ROUTE_META = {
+      1: { name: "Rota 1", color: "#2563eb", bg: "#eff6ff" },
+      2: { name: "Rota 2", color: "#ea580c", bg: "#fff7ed" },
+      3: { name: "Rota 3", color: "#7c3aed", bg: "#f5f3ff" }
+    };
+
+    const SCENARIOS = [
+      {
+        title: "1. Distribuição Urbana Mista",
+        description: "Operação urbana balanceada com 8 clientes em diferentes bairros.",
+        orders: [
+          { id: "C1", name: "Supermercado Central", neighborhood: "Centro", x: 320, y: 210, weight: 420, volume: 2.4, type: "Normal", winStart: "08:15", winEnd: "09:30", unloadMin: 15 },
+          { id: "C2", name: "Farmácia Vida", neighborhood: "Zona Norte", x: 460, y: 120, weight: 140, volume: 0.9, type: "Frágil", winStart: "08:30", winEnd: "10:00", unloadMin: 10 },
+          { id: "C3", name: "Padaria Pão Quente", neighborhood: "Zona Leste", x: 640, y: 215, weight: 280, volume: 1.8, type: "Normal", winStart: "08:20", winEnd: "09:45", unloadMin: 12 },
+          { id: "C4", name: "Loja EletroSul", neighborhood: "Zona Sul", x: 520, y: 470, weight: 510, volume: 4.2, type: "Frágil", winStart: "09:00", winEnd: "11:00", unloadMin: 18 },
+          { id: "C5", name: "Atacadão Bairro", neighborhood: "Distrito Industrial", x: 690, y: 420, weight: 890, volume: 5.5, type: "Pesada", winStart: "08:45", winEnd: "10:45", unloadMin: 20 },
+          { id: "C6", name: "Papelaria Criativa", neighborhood: "Zona Oeste", x: 165, y: 260, weight: 210, volume: 1.5, type: "Normal", winStart: "08:30", winEnd: "10:15", unloadMin: 10 },
+          { id: "C7", name: "PetShop Amigo", neighborhood: "Zona Oeste", x: 140, y: 425, weight: 360, volume: 2.6, type: "Normal", winStart: "09:15", winEnd: "11:30", unloadMin: 12 },
+          { id: "C8", name: "Restaurante Sabor", neighborhood: "Zona Sul", x: 310, y: 495, weight: 320, volume: 1.9, type: "Normal", winStart: "08:40", winEnd: "10:30", unloadMin: 15 }
+        ]
+      },
+      {
+        title: "2. Cargas Pesadas vs. Volumosas",
+        description: "Desafio clássico de cubagem: pedidos muito pesados e compactos vs. pedidos leves e volumosos.",
+        orders: [
+          { id: "C1", name: "Depósito Pisos & Azulejos", neighborhood: "Distrito Industrial", x: 670, y: 455, weight: 1850, volume: 2.2, type: "Pesada", winStart: "08:20", winEnd: "10:00", unloadMin: 22 },
+          { id: "C2", name: "Bebidas Express", neighborhood: "Zona Leste", x: 650, y: 200, weight: 1400, volume: 3.1, type: "Pesada", winStart: "08:30", winEnd: "10:30", unloadMin: 18 },
+          { id: "C3", name: "Casa dos Colchões", neighborhood: "Zona Norte", x: 430, y: 115, weight: 290, volume: 8.4, type: "Normal", winStart: "08:30", winEnd: "10:15", unloadMin: 15 },
+          { id: "C4", name: "Embalagens & Isopor", neighborhood: "Zona Oeste", x: 150, y: 210, weight: 180, volume: 7.8, type: "Frágil", winStart: "08:45", winEnd: "10:45", unloadMin: 12 },
+          { id: "C5", name: "Móveis Design", neighborhood: "Zona Sul", x: 470, y: 500, weight: 620, volume: 9.2, type: "Frágil", winStart: "09:15", winEnd: "11:30", unloadMin: 20 },
+          { id: "C6", name: "Ferragens Forte", neighborhood: "Centro", x: 300, y: 220, weight: 950, volume: 1.4, type: "Pesada", winStart: "08:15", winEnd: "09:45", unloadMin: 15 },
+          { id: "C7", name: "Loja Brinquedos", neighborhood: "Zona Oeste", x: 170, y: 430, weight: 240, volume: 5.6, type: "Normal", winStart: "09:00", winEnd: "11:15", unloadMin: 12 },
+          { id: "C8", name: "Construtora Alfa", neighborhood: "Zona Sul", x: 295, y: 490, weight: 1100, volume: 2.5, type: "Pesada", winStart: "09:30", winEnd: "11:45", unloadMin: 20 },
+          { id: "C9", name: "Tecidos & Espumas", neighborhood: "Zona Norte", x: 565, y: 125, weight: 210, volume: 6.2, type: "Normal", winStart: "08:50", winEnd: "11:00", unloadMin: 12 }
+        ]
+      },
+      {
+        title: "3. Carga Refrigerada e Janelas Críticas",
+        description: "Exige segregação térmica (Van Refrigerada) e atenção rigorosa às janelas matutinas.",
+        orders: [
+          { id: "C1", name: "Açougue Premium", neighborhood: "Centro", x: 330, y: 195, weight: 380, volume: 2.1, type: "Refrigerada", winStart: "08:10", winEnd: "09:00", unloadMin: 14 },
+          { id: "C2", name: "Sorveteria Gelato", neighborhood: "Zona Norte", x: 510, y: 115, weight: 290, volume: 2.6, type: "Refrigerada", winStart: "08:30", winEnd: "09:30", unloadMin: 12 },
+          { id: "C3", name: "Hospital São Lucas", neighborhood: "Zona Oeste", x: 160, y: 230, weight: 220, volume: 1.5, type: "Refrigerada", winStart: "08:15", winEnd: "09:20", unloadMin: 15 },
+          { id: "C4", name: "Mercado Frescor", neighborhood: "Zona Leste", x: 660, y: 250, weight: 410, volume: 2.8, type: "Refrigerada", winStart: "09:10", winEnd: "10:20", unloadMin: 15 },
+          { id: "C5", name: "Atacado Secos", neighborhood: "Distrito Industrial", x: 680, y: 445, weight: 1150, volume: 6.4, type: "Pesada", winStart: "08:30", winEnd: "10:15", unloadMin: 20 },
+          { id: "C6", name: "Café Gourmet", neighborhood: "Zona Sul", x: 460, y: 495, weight: 260, volume: 1.9, type: "Frágil", winStart: "08:40", winEnd: "10:00", unloadMin: 10 },
+          { id: "C7", name: "Empório Natural", neighborhood: "Zona Oeste", x: 155, y: 430, weight: 340, volume: 2.5, type: "Normal", winStart: "09:00", winEnd: "10:45", unloadMin: 12 },
+          { id: "C8", name: "Distribuidora Limpeza", neighborhood: "Zona Sul", x: 280, y: 485, weight: 780, volume: 4.8, type: "Normal", winStart: "09:15", winEnd: "11:15", unloadMin: 15 },
+          { id: "C9", name: "Mini Mercado Norte", neighborhood: "Zona Norte", x: 265, y: 120, weight: 490, volume: 3.1, type: "Normal", winStart: "08:30", winEnd: "10:15", unloadMin: 12 }
+        ]
+      }
+    ];
+
+    /* ==========================================================================
+       2. ESTADO GLOBAL DA APLICAÇÃO
+       ========================================================================== */
+    const state = {
+      scenarioIndex: 0,
+      orders: [],
+      routes: {
+        1: { vehicleId: "van", stops: [] },
+        2: { vehicleId: "fiorino", stops: [] }
+      },
+      hasRoute3: false,
+      activeRouteId: 1,
+      orderFilter: "all",
+      highlightedOrderId: null,
+      activeEvent: null, // { type: 'traffic'|'unload', fromId, toId, orderId, label, extraMin, factor }
+      trafficSeed: 1,
+      simulating: false,
+      simAnimId: null
+    };
+
+    /* ==========================================================================
+       3. FUNÇÕES UTILITÁRIAS (TEMPO, DISTÂNCIA, TRÂNSITO, FORMATAÇÃO)
+       ========================================================================== */
+    function parseTime(str) {
+      const [h, m] = str.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function formatTime(mins) {
+      const total = Math.round(mins);
+      const h = Math.floor(total / 60) % 24;
+      const m = total % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function fmtNum(n, dec = 1) {
+      return n.toLocaleString("pt-BR", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+    }
+
+    function getVehicle(id) {
+      return VEHICLES.find(v => v.id === id) || VEHICLES[0];
+    }
+
+    function getOrder(id) {
+      return state.orders.find(o => o.id === id);
+    }
+
+    function getPoint(id) {
+      if (id === "CD") return CD_POS;
+      return getOrder(id) || CD_POS;
+    }
+
+    function calcDistanceKm(p1, p2) {
+      // Distância urbana realista (fator de sinuosidade 1.18 sobre euclidiana)
+      const dx = p2.x - p1.x;
+      const dy = p2.y - p1.y;
+      return Math.hypot(dx, dy) * PX_TO_KM * 1.18;
+    }
+
+    // Condição de trânsito determinística por segmento + imprevisto
+    function getSegmentTraffic(fromId, toId) {
+      if (state.activeEvent && state.activeEvent.type === "traffic") {
+        if ((state.activeEvent.fromId === fromId && state.activeEvent.toId === toId) ||
+            (state.activeEvent.fromId === toId && state.activeEvent.toId === fromId)) {
+          return { level: "severe", color: "#dc2626", factor: 2.35, label: "Engarrafamento Severo" };
+        }
+      }
+      const key = `${fromId}-${toId}-${state.trafficSeed}`;
+      let hash = 0;
+      for (let i = 0; i < key.length; i++) {
+        hash = (hash * 31 + key.charCodeAt(i)) % 100;
+      }
+      if (hash < 58) return { level: "free", color: "#16a34a", factor: 1.0, label: "Livre" };
+      if (hash < 86) return { level: "mod",  color: "#eab308", factor: 1.35, label: "Moderado" };
+      return { level: "jam", color: "#dc2626", factor: 1.80, label: "Engarrafado" };
+    }
+
+    function getOrderRoute(orderId) {
+      for (const rId of Object.keys(state.routes)) {
+        if (state.routes[rId].stops.includes(orderId)) return Number(rId);
+      }
+      return null;
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => el.remove(), 3200);
+    }
+
+    /* ==========================================================================
+       4. MOTOR DE CÁLCULO DE ROTAS E TELEMETRIA
+       ========================================================================== */
+    function computeRouteMetrics(routeId) {
+      const route = state.routes[routeId];
+      if (!route) return null;
+
+      const vehicle = getVehicle(route.vehicleId);
+      let totalWeight = 0;
+      let totalVolume = 0;
+      let hasRefrigerated = false;
+      let totalDistKm = 0;
+      let currentTime = START_TIME_MIN;
+      let prevId = "CD";
+
+      const stopDetails = [];
+      let onTimeCount = 0;
+
+      for (const orderId of route.stops) {
+        const order = getOrder(orderId);
+        if (!order) continue;
+
+        totalWeight += order.weight;
+        totalVolume += order.volume;
+        if (order.type === "Refrigerada") hasRefrigerated = true;
+
+        const p1 = getPoint(prevId);
+        const p2 = getPoint(orderId);
+        const distKm = calcDistanceKm(p1, p2);
+        const traffic = getSegmentTraffic(prevId, orderId);
+
+        const travelMin = (distKm / vehicle.speed) * 60 * traffic.factor;
+        const arrivalMin = currentTime + travelMin;
+        const winStartMin = parseTime(order.winStart);
+        const winEndMin = parseTime(order.winEnd);
+
+        const waitMin = arrivalMin < winStartMin ? (winStartMin - arrivalMin) : 0;
+        const serviceStartMin = arrivalMin + waitMin;
+        const isLate = arrivalMin > winEndMin;
+
+        let unloadMin = order.unloadMin;
+        let extraUnload = 0;
+        if (state.activeEvent && state.activeEvent.type === "unload" && state.activeEvent.orderId === orderId) {
+          extraUnload = state.activeEvent.extraMin;
+          unloadMin += extraUnload;
+        }
+
+        const departureMin = serviceStartMin + unloadMin;
+        if (!isLate) onTimeCount++;
+
+        totalDistKm += distKm;
+        currentTime = departureMin;
+        prevId = orderId;
+
+        stopDetails.push({
+          order,
+          distKm,
+          traffic,
+          arrivalMin,
+          waitMin,
+          departureMin,
+          unloadMin,
+          extraUnload,
+          isLate
+        });
+      }
+
+      // Retorno ao CD (contabilizado na distância e combustível se houver paradas)
+      let returnDistKm = 0;
+      if (route.stops.length > 0) {
+        returnDistKm = calcDistanceKm(getPoint(prevId), CD_POS);
+        totalDistKm += returnDistKm;
+      }
+
+      const weightPct = (totalWeight / vehicle.maxWeight) * 100;
+      const volumePct = (totalVolume / vehicle.maxVol) * 100;
+
+      const overWeight = totalWeight > vehicle.maxWeight;
+      const overVolume = totalVolume > vehicle.maxVol;
+      const thermalViolation = hasRefrigerated && !vehicle.refrigerated;
+
+      const fuelCost = route.stops.length > 0 ? (totalDistKm / vehicle.kmL) * FUEL_PRICE : 0;
+      const fixedCost = route.stops.length > 0 ? vehicle.fixedCost : 0;
+      const totalCost = fuelCost + fixedCost;
+
+      const alerts = [];
+      if (overWeight) alerts.push(`⚠️ SOBREPESO: ${totalWeight} kg excede o limite de ${vehicle.maxWeight} kg!`);
+      if (overVolume) alerts.push(`⚠️ CUBAGEM EXCEDIDA: ${fmtNum(totalVolume)} m³ excede ${fmtNum(vehicle.maxVol)} m³!`);
+      if (thermalViolation) alerts.push(`❄️ FALHA TÉRMICA: Há carga refrigerada em veículo sem refrigeração!`);
+
+      return {
+        routeId,
+        vehicle,
+        totalWeight,
+        totalVolume,
+        weightPct,
+        volumePct,
+        overWeight,
+        overVolume,
+        thermalViolation,
+        alerts,
+        stopDetails,
+        onTimeCount,
+        totalDistKm,
+        fuelCost,
+        fixedCost,
+        totalCost,
+        isActive: route.stops.length > 0
+      };
+    }
+
+    function computeGlobalMetrics() {
+      const routeIds = Object.keys(state.routes).map(Number);
+      let allocated = 0;
+      let onTimeTotal = 0;
+      let validOnTimeTotal = 0;
+      let totalDistKm = 0;
+      let totalCost = 0;
+      let totalViolations = 0;
+      let activeRoutesCount = 0;
+      const perRoute = {};
+
+      for (const rId of routeIds) {
+        const m = computeRouteMetrics(rId);
+        perRoute[rId] = m;
+        if (m.isActive) {
+          activeRoutesCount++;
+          allocated += m.stopDetails.length;
+          onTimeTotal += m.onTimeCount;
+          if (!m.overWeight && !m.overVolume && !m.thermalViolation) {
+            validOnTimeTotal += m.onTimeCount;
+          }
+          totalDistKm += m.totalDistKm;
+          totalCost += m.totalCost;
+          totalViolations += m.alerts.length;
+        }
+      }
+
+      const totalOrders = state.orders.length;
+      const otifPct = totalOrders > 0 ? Math.round((validOnTimeTotal / totalOrders) * 100) : 0;
+
+      return {
+        perRoute,
+        allocated,
+        totalOrders,
+        onTimeTotal,
+        validOnTimeTotal,
+        otifPct,
+        totalDistKm,
+        totalCost,
+        totalViolations,
+        activeRoutesCount
+      };
+    }
+
+    /* ==========================================================================
+       5. CARREGAMENTO DE CENÁRIOS E GERADOR ALEATÓRIO
+       ========================================================================== */
+    function loadScenario(index) {
+      stopSimulation();
+      state.scenarioIndex = index;
+      state.orders = JSON.parse(JSON.stringify(SCENARIOS[index].orders));
+      state.routes = {
+        1: { vehicleId: index === 2 ? "van_ref" : "van", stops: [] },
+        2: { vehicleId: index === 1 ? "vuc" : "fiorino", stops: [] }
+      };
+      state.hasRoute3 = false;
+      state.activeRouteId = 1;
+      state.activeEvent = null;
+      state.trafficSeed = index + 1;
+      state.highlightedOrderId = null;
+      document.getElementById("simClock").textContent = "08:00";
+      renderAll();
+    }
+
+    function generateRandomScenario() {
+      stopSimulation();
+      const neighborhoods = [
+        { name: "Centro", xMin: 280, xMax: 520, yMin: 180, yMax: 420 },
+        { name: "Zona Norte", xMin: 200, xMax: 600, yMin: 80, yMax: 175 },
+        { name: "Zona Sul", xMin: 200, xMax: 600, yMin: 430, yMax: 530 },
+        { name: "Zona Oeste", xMin: 95, xMax: 240, yMin: 160, yMax: 460 },
+        { name: "Zona Leste", xMin: 560, xMax: 715, yMin: 150, yMax: 350 },
+        { name: "Distrito Industrial", xMin: 560, xMax: 715, yMin: 365, yMax: 510 }
+      ];
+      const names = [
+        "Supermercado Sol", "Farmácia Central", "Padaria Imperial", "Atacado Sul",
+        "Loja Tech", "Depósito Forte", "Açougue Boi Ouro", "Restaurante Brasa",
+        "Casa dos Móveis", "Papelaria Alfa", "PetShop Feliz", "Mercado Verde"
+      ];
+      const types = ["Normal", "Normal", "Frágil", "Pesada", "Refrigerada"];
+      const count = 8 + Math.floor(Math.random() * 3); // 8 a 10 pedidos
+      const newOrders = [];
+
+      for (let i = 0; i < count; i++) {
+        const nb = neighborhoods[i % neighborhoods.length];
+        let x, y, tries = 0;
+        do {
+          x = Math.round(nb.xMin + Math.random() * (nb.xMax - nb.xMin));
+          y = Math.round(nb.yMin + Math.random() * (nb.yMax - nb.yMin));
+          tries++;
+        } while (
+          tries < 30 &&
+          (Math.hypot(x - CD_POS.x, y - CD_POS.y) < 75 ||
+           newOrders.some(o => Math.hypot(o.x - x, o.y - y) < 62))
+        );
+
+        const type = types[Math.floor(Math.random() * types.length)];
+        let weight = 180 + Math.floor(Math.random() * 500);
+        let volume = Number((1.2 + Math.random() * 3.5).toFixed(1));
+        if (type === "Pesada") {
+          weight = 850 + Math.floor(Math.random() * 900);
+          volume = Number((1.5 + Math.random() * 2.5).toFixed(1));
+        } else if (type === "Refrigerada") {
+          weight = 200 + Math.floor(Math.random() * 320);
+          volume = Number((1.4 + Math.random() * 2.0).toFixed(1));
+        }
+
+        const startOffset = 15 + Math.floor(Math.random() * 90);
+        const duration = 75 + Math.floor(Math.random() * 60);
+
+        newOrders.push({
+          id: `C${i + 1}`,
+          name: names[i % names.length],
+          neighborhood: nb.name,
+          x, y,
+          weight,
+          volume,
+          type,
+          winStart: formatTime(START_TIME_MIN + startOffset),
+          winEnd: formatTime(START_TIME_MIN + startOffset + duration),
+          unloadMin: 10 + Math.floor(Math.random() * 11)
+        });
+      }
+
+      state.orders = newOrders;
+      state.routes = {
+        1: { vehicleId: "van", stops: [] },
+        2: { vehicleId: "vuc", stops: [] }
+      };
+      state.hasRoute3 = false;
+      state.activeRouteId = 1;
+      state.activeEvent = null;
+      state.trafficSeed = Math.floor(Math.random() * 999);
+      document.getElementById("simClock").textContent = "08:00";
+      renderAll();
+      showToast(`🎲 Novo cenário aleatório gerado com ${count} pedidos!`);
+    }
+
+    /* ==========================================================================
+       6. AÇÕES DE ROTEIRIZAÇÃO (ADICIONAR, REMOVER, REORDENAR, TROCAR ROTA)
+       ========================================================================== */
+    function assignOrderToActiveRoute(orderId) {
+      stopSimulation();
+      const currentRoute = getOrderRoute(orderId);
+      if (currentRoute === state.activeRouteId) {
+        removeOrderFromRoute(orderId, currentRoute);
+        return;
+      }
+      if (currentRoute !== null) {
+        state.routes[currentRoute].stops = state.routes[currentRoute].stops.filter(id => id !== orderId);
+      }
+      state.routes[state.activeRouteId].stops.push(orderId);
+      renderAll();
+    }
+
+    function removeOrderFromRoute(orderId, routeId) {
+      stopSimulation();
+      state.routes[routeId].stops = state.routes[routeId].stops.filter(id => id !== orderId);
+      renderAll();
+    }
+
+    function moveStop(routeId, index, delta) {
+      stopSimulation();
+      const stops = state.routes[routeId].stops;
+      const newIdx = index + delta;
+      if (newIdx < 0 || newIdx >= stops.length) return;
+      [stops[index], stops[newIdx]] = [stops[newIdx], stops[index]];
+      renderAll();
+    }
+
+    function setActiveRoute(routeId) {
+      state.activeRouteId = routeId;
+      renderAll();
+    }
+
+    function enableRoute3() {
+      if (!state.hasRoute3) {
+        state.hasRoute3 = true;
+        state.routes[3] = { vehicleId: "van_ref", stops: [] };
+      }
+      state.activeRouteId = 3;
+      renderAll();
+      showToast("🟣 Rota 3 habilitada!");
+    }
+
+    function triggerEvent() {
+      stopSimulation();
+      const activeRoutes = Object.keys(state.routes).map(Number).filter(r => state.routes[r].stops.length > 0);
+      if (activeRoutes.length === 0) {
+        showToast("Aloque pelo menos um pedido em uma rota antes de gerar um imprevisto.");
+        return;
+      }
+
+      const rId = activeRoutes[Math.floor(Math.random() * activeRoutes.length)];
+      const stops = state.routes[rId].stops;
+
+      if (Math.random() < 0.55) {
+        // Engarrafamento severo em um trecho ativo
+        const idx = Math.floor(Math.random() * stops.length);
+        const fromId = idx === 0 ? "CD" : stops[idx - 1];
+        const toId = stops[idx];
+        const fromName = fromId === "CD" ? "CD" : fromId;
+        state.activeEvent = {
+          type: "traffic",
+          fromId,
+          toId,
+          label: `🚧 Engarrafamento severo no trecho ${fromName} → ${toId} (Rota ${rId})! Tempo de viagem +135%. Considere reordenar ou transferir pedidos.`
+        };
+      } else {
+        // Fila na doca / aumento de descarga
+        const orderId = stops[Math.floor(Math.random() * stops.length)];
+        const order = getOrder(orderId);
+        state.activeEvent = {
+          type: "unload",
+          orderId,
+          extraMin: 25,
+          label: `⏳ Fila na doca em ${order.id} (${order.name}): tempo de descarga aumentou +25 min! Verifique o impacto no OTIF.`
+        };
+      }
+      renderAll();
+      showToast("⚡ Imprevisto aplicado! Revise suas rotas.");
+    }
+
+    /* ==========================================================================
+       7. RENDERIZAÇÃO DA INTERFACE
+       ========================================================================== */
+    function renderAll() {
+      const global = computeGlobalMetrics();
+      renderEventBanner();
+      renderOrdersPanel(global);
+      renderRouteTabs(global);
+      renderActiveRoutePanel(global);
+      renderSummaryFooter(global);
+      renderMap(global);
+    }
+
+    function renderEventBanner() {
+      const banner = document.getElementById("eventBanner");
+      const text = document.getElementById("eventBannerText");
+      if (state.activeEvent) {
+        text.textContent = state.activeEvent.label;
+        banner.classList.add("active");
+      } else {
+        banner.classList.remove("active");
+      }
+    }
+
+    function renderOrdersPanel(global) {
+      document.getElementById("orderCountBadge").textContent = `${global.allocated}/${global.totalOrders}`;
+      const indicator = document.getElementById("activeRouteIndicator");
+      indicator.textContent = `Alocando: Rota ${state.activeRouteId}`;
+      indicator.className = `badge badge-r${state.activeRouteId}`;
+
+      const list = document.getElementById("ordersList");
+      list.innerHTML = "";
+
+      const filtered = state.orders.filter(o => {
+        const r = getOrderRoute(o.id);
+        if (state.orderFilter === "pending") return r === null;
+        if (state.orderFilter === "assigned") return r !== null;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="empty-state">Nenhum pedido neste filtro.</div>`;
+        return;
+      }
+
+      const activeMeta = ROUTE_META[state.activeRouteId];
+
+      for (const o of filtered) {
+        const assignedRoute = getOrderRoute(o.id);
+        const typeClass =
+          o.type === "Refrigerada" ? "badge-refrigerada" :
+          o.type === "Frágil" ? "badge-fragil" :
+          o.type === "Pesada" ? "badge-pesada" : "badge-normal";
+        const typeIcon = o.type === "Refrigerada" ? "❄️ " : o.type === "Frágil" ? "🍷 " : o.type === "Pesada" ? "🧱 " : "";
+
+        const card = document.createElement("div");
+        card.className = `order-card ${assignedRoute ? "assigned-" + assignedRoute : ""}`;
+        if (state.highlightedOrderId === o.id) {
+          card.style.boxShadow = "0 0 0 2.5px #0f172a";
+        }
+
+        let actionHtml = "";
+        if (assignedRoute === null) {
+          actionHtml = `<button class="btn btn-add-route" style="background:${activeMeta.color}" onclick="assignOrderToActiveRoute('${o.id}')">+ Adicionar à Rota ${state.activeRouteId}</button>`;
+        } else if (assignedRoute === state.activeRouteId) {
+          actionHtml = `
+            <span class="badge badge-r${assignedRoute}">Na Rota ${assignedRoute}</span>
+            <button class="btn btn-sm btn-outline" onclick="removeOrderFromRoute('${o.id}', ${assignedRoute})">Remover</button>
+          `;
+        } else {
+          actionHtml = `
+            <span class="badge badge-r${assignedRoute}">Rota ${assignedRoute}</span>
+            <button class="btn btn-sm btn-outline" onclick="assignOrderToActiveRoute('${o.id}')">Mover p/ Rota ${state.activeRouteId}</button>
+          `;
+        }
+
+        card.innerHTML = `
+          <div class="order-top">
+            <div>
+              <div class="order-name">${o.id} — ${o.name}</div>
+              <div class="order-neighborhood">📍 ${o.neighborhood}</div>
+            </div>
+            <span class="badge ${typeClass}">${typeIcon}${o.type}</span>
+          </div>
+          <div class="order-specs">
+            <div>⚖️ Peso: <strong>${o.weight} kg</strong></div>
+            <div>📐 Vol: <strong>${fmtNum(o.volume)} m³</strong></div>
+            <div>🕒 Janela: <strong>${o.winStart}–${o.winEnd}</strong></div>
+            <div>⏱️ Descarga: <strong>${o.unloadMin} min</strong></div>
+          </div>
+          <div class="order-actions">${actionHtml}</div>
+        `;
+        list.appendChild(card);
+      }
+    }
+
+    function renderRouteTabs(global) {
+      const container = document.getElementById("routeTabs");
+      container.innerHTML = "";
+
+      const routeIds = Object.keys(state.routes).map(Number);
+      for (const rId of routeIds) {
+        const m = global.perRoute[rId];
+        const btn = document.createElement("button");
+        btn.className = `route-tab ${state.activeRouteId === rId ? "active-" + rId : ""}`;
+        const alertDot = m.alerts.length > 0 ? " ⚠️" : "";
+        btn.innerHTML = `Rota ${rId} (${m.stopDetails.length})${alertDot}`;
+        btn.onclick = () => setActiveRoute(rId);
+        container.appendChild(btn);
+      }
+
+      if (!state.hasRoute3) {
+        const addBtn = document.createElement("button");
+        addBtn.className = "route-tab route-tab-add";
+        addBtn.textContent = "+ Rota 3";
+        addBtn.onclick = enableRoute3;
+        container.appendChild(addBtn);
+      }
+    }
+
+    function renderActiveRoutePanel(global) {
+      const rId = state.activeRouteId;
+      const route = state.routes[rId];
+      const m = global.perRoute[rId];
+      const meta = ROUTE_META[rId];
+
+      // Seletor de Veículo
+      const vSelect = document.getElementById("vehicleSelect");
+      vSelect.innerHTML = VEHICLES.map(v =>
+        `<option value="${v.id}" ${v.id === route.vehicleId ? "selected" : ""}>
+          ${v.name} (${v.maxWeight} kg | ${fmtNum(v.maxVol)} m³${v.refrigerated ? " | ❄️" : ""})
+        </option>`
+      ).join("");
+
+      const v = m.vehicle;
+      document.getElementById("vehicleSpecs").innerHTML = `
+        <div class="v-spec"><span>Consumo</span><strong>${v.kmL} km/L</strong></div>
+        <div class="v-spec"><span>Vel. Média</span><strong>${v.speed} km/h</strong></div>
+        <div class="v-spec"><span>Custo Fixo</span><strong>R$ ${v.fixedCost}</strong></div>
+      `;
+
+      // Alertas
+      const alertBox = document.getElementById("routeAlerts");
+      if (m.alerts.length > 0) {
+        alertBox.style.display = "flex";
+        alertBox.innerHTML = m.alerts.map(a => `<div>${a}</div>`).join("");
+      } else {
+        alertBox.style.display = "none";
+      }
+
+      // Medidores
+      const wPct = Math.round(m.weightPct);
+      const vPct = Math.round(m.volumePct);
+      document.getElementById("weightText").textContent = `${m.totalWeight} / ${v.maxWeight} kg (${wPct}%)`;
+      document.getElementById("volumeText").textContent = `${fmtNum(m.totalVolume)} / ${fmtNum(v.maxVol)} m³ (${vPct}%)`;
+
+      const wBar = document.getElementById("weightBar");
+      wBar.style.width = `${Math.min(wPct, 100)}%`;
+      wBar.className = `progress-fill ${wPct > 100 ? "fill-danger" : wPct >= 85 ? "fill-warn" : "fill-ok"}`;
+
+      const vBar = document.getElementById("volumeBar");
+      vBar.style.width = `${Math.min(vPct, 100)}%`;
+      vBar.className = `progress-fill ${vPct > 100 ? "fill-danger" : vPct >= 85 ? "fill-warn" : "fill-ok"}`;
+
+      // Lista de Paradas
+      const stopsList = document.getElementById("stopsList");
+      if (m.stopDetails.length === 0) {
+        stopsList.innerHTML = `<div class="empty-state">Nenhuma parada na Rota ${rId}.<br/>Adicione pedidos pela lista à esquerda ou clicando no mapa.</div>`;
+        return;
+      }
+
+      stopsList.innerHTML = m.stopDetails.map((s, idx) => {
+        const statusBadge = s.isLate
+          ? `<span class="status-pill status-late">Atrasado</span>`
+          : `<span class="status-pill status-ok">No Prazo</span>`;
+        const waitBadge = s.waitMin > 0
+          ? `<span class="status-pill status-wait">Espera ${Math.round(s.waitMin)}m</span>`
+          : "";
+        const extraTxt = s.extraUnload > 0 ? ` (+${s.extraUnload}m fila)` : "";
+
+        return `
+          <div class="stop-item">
+            <div class="stop-num" style="background:${meta.color}">${idx + 1}</div>
+            <div class="stop-info">
+              <div class="stop-title">${s.order.id} — ${s.order.name}</div>
+              <div class="stop-meta">
+                <span>Chegada: <strong>${formatTime(s.arrivalMin)}</strong></span>
+                <span>Janela: ${s.order.winStart}–${s.order.winEnd}</span>
+                ${statusBadge}
+                ${waitBadge}
+              </div>
+              <div class="stop-meta">
+                <span>${s.order.weight} kg | ${fmtNum(s.order.volume)} m³ | Saída: ${formatTime(s.departureMin)}${extraTxt}</span>
+              </div>
+            </div>
+            <div class="stop-controls">
+              <button class="icon-btn" title="Subir parada" onclick="moveStop(${rId}, ${idx}, -1)" ${idx === 0 ? "disabled" : ""}>↑</button>
+              <button class="icon-btn" title="Descer parada" onclick="moveStop(${rId}, ${idx}, 1)" ${idx === m.stopDetails.length - 1 ? "disabled" : ""}>↓</button>
+              <button class="icon-btn del" title="Remover da rota" onclick="removeOrderFromRoute('${s.order.id}', ${rId})">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSummaryFooter(global) {
+      document.getElementById("kpiAllocated").textContent = `${global.allocated}/${global.totalOrders}`;
+      document.getElementById("kpiOtif").textContent = `${global.otifPct}%`;
+      document.getElementById("kpiDist").textContent = `${fmtNum(global.totalDistKm)} km`;
+      document.getElementById("kpiCost").textContent = `R$ ${Math.round(global.totalCost)}`;
+
+      const otifCard = document.getElementById("kpiOtifCard");
+      otifCard.className = `kpi-card ${global.otifPct >= 90 ? "kpi-ok" : global.otifPct < 70 && global.allocated > 0 ? "kpi-danger" : ""}`;
+
+      const alertBadge = document.getElementById("globalAlertBadge");
+      if (global.totalViolations > 0) {
+        alertBadge.textContent = `⚠️ ${global.totalViolations} alerta(s) crítico(s)`;
+        alertBadge.style.color = "#f87171";
+      } else {
+        alertBadge.textContent = "✓ Sem violações";
+        alertBadge.style.color = "#4ade80";
+      }
+    }
+
+    /* ==========================================================================
+       8. RENDERIZAÇÃO DO MAPA URBANO SVG
+       ========================================================================== */
+    function renderMap(global) {
+      const svg = document.getElementById("cityMap");
+      let html = `
+        <defs>
+          <marker id="arrow-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb" />
+          </marker>
+          <marker id="arrow-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#ea580c" />
+          </marker>
+          <marker id="arrow-3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#7c3aed" />
+          </marker>
+        </defs>
+
+        <!-- Fundo e Áreas Urbanas -->
+        <rect width="800" height="600" fill="#edf2f7" />
+        <rect x="60" y="50" width="680" height="500" rx="18" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+
+        <!-- Malha Viária Esquemática -->
+        <g stroke="#e2e8f0" stroke-width="8" stroke-linecap="round">
+          <line x1="60" y1="170" x2="740" y2="170" />
+          <line x1="60" y1="300" x2="740" y2="300" />
+          <line x1="60" y1="440" x2="740" y2="440" />
+          <line x1="220" y1="50" x2="220" y2="550" />
+          <line x1="400" y1="50" x2="400" y2="550" />
+          <line x1="580" y1="50" x2="580" y2="550" />
+        </g>
+
+        <!-- Rótulos dos Bairros -->
+        <g fill="#94a3b8" font-size="13" font-weight="700" letter-spacing="1">
+          <text x="400" y="76" text-anchor="middle">ZONA NORTE</text>
+          <text x="400" y="542" text-anchor="middle">ZONA SUL</text>
+          <text x="135" y="305" text-anchor="middle">ZONA OESTE</text>
+          <text x="665" y="152" text-anchor="middle">ZONA LESTE</text>
+          <text x="655" y="528" text-anchor="middle">DIST. INDUSTRIAL</text>
+          <text x="360" y="285" text-anchor="middle" font-size="11">CENTRO</text>
+        </g>
+      `;
+
+      // Desenhar linhas das rotas + indicadores de trânsito
+      const routeIds = Object.keys(state.routes).map(Number);
+      for (const rId of routeIds) {
+        const stops = state.routes[rId].stops;
+        if (stops.length === 0) continue;
+        const meta = ROUTE_META[rId];
+        const seq = ["CD", ...stops, "CD"];
+
+        for (let i = 0; i < seq.length - 1; i++) {
+          const fromId = seq[i];
+          const toId = seq[i + 1];
+          const p1 = getPoint(fromId);
+          const p2 = getPoint(toId);
+          const isReturn = (i === seq.length - 2);
+          const traffic = getSegmentTraffic(fromId, toId);
+
+          // Encurtar linha na ponta para a seta não ficar sob o círculo
+          const dx = p2.x - p1.x;
+          const dy = p2.y - p1.y;
+          const len = Math.hypot(dx, dy) || 1;
+          const x1 = p1.x + (dx / len) * 18;
+          const y1 = p1.y + (dy / len) * 18;
+          const x2 = p2.x - (dx / len) * 20;
+          const y2 = p2.y - (dy / len) * 20;
+
+          if (isReturn) {
+            html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${meta.color}" stroke-width="2" stroke-dasharray="6,6" opacity="0.45" />`;
+          } else {
+            // Halo de trânsito (verde/amarelo/vermelho)
+            html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${traffic.color}" stroke-width="8" opacity="0.28" stroke-linecap="round" />`;
+            // Linha da rota com seta
+            html += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${meta.color}" stroke-width="3.2" marker-end="url(#arrow-${rId})" stroke-linecap="round" />`;
+          }
+        }
+      }
+
+      // Nó do CD Central
+      html += `
+        <g transform="translate(${CD_POS.x}, ${CD_POS.y})">
+          <rect x="-24" y="-24" width="48" height="48" rx="10" fill="#0f172a" stroke="#ffffff" stroke-width="3" />
+          <text x="0" y="5" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="800">CD</text>
+        </g>
+      `;
+
+      // Nós dos Clientes
+      for (const o of state.orders) {
+        const rId = getOrderRoute(o.id);
+        const stopIdx = rId ? state.routes[rId].stops.indexOf(o.id) + 1 : null;
+        const fill = rId ? ROUTE_META[rId].color : "#ffffff";
+        const stroke = rId ? "#ffffff" : "#475569";
+        const textColor = rId ? "#ffffff" : "#0f172a";
+        const isRef = o.type === "Refrigerada";
+
+        html += `
+          <g class="map-node" transform="translate(${o.x}, ${o.y})" onclick="onMapNodeClick('${o.id}')">
+            <circle class="node-bg" r="17" fill="${fill}" stroke="${stroke}" stroke-width="2.5" />
+            <text x="0" y="4.5" text-anchor="middle" fill="${textColor}" font-size="11.5" font-weight="800">${o.id}</text>
+            ${stopIdx ? `
+              <circle cx="14" cy="-14" r="9" fill="#0f172a" stroke="#fff" stroke-width="1.5" />
+              <text x="14" y="-10.5" text-anchor="middle" fill="#fff" font-size="10" font-weight="800">${stopIdx}</text>
+            ` : ""}
+            ${isRef ? `<text x="-15" y="-12" font-size="12">❄️</text>` : ""}
+            <text x="0" y="29" text-anchor="middle" fill="#334155" font-size="10.5" font-weight="700">${o.name.split(" ")[0]}</text>
+          </g>
+        `;
+      }
+
+      // Camada para veículos animados na simulação
+      html += `<g id="simVehiclesLayer"></g>`;
+      svg.innerHTML = html;
+    }
+
+    function onMapNodeClick(orderId) {
+      const rId = getOrderRoute(orderId);
+      if (rId === null) {
+        assignOrderToActiveRoute(orderId);
+      } else {
+        state.highlightedOrderId = orderId;
+        setActiveRoute(rId);
+        showToast(`${orderId} está na Rota ${rId}. Clique novamente no painel esquerdo para mover ou remover.`);
+      }
+    }
+
+    /* ==========================================================================
+       9. ANIMAÇÃO SIMULTÂNEA DOS VEÍCULOS NO MAPA
+       ========================================================================== */
+    function stopSimulation() {
+      if (state.simAnimId) {
+        cancelAnimationFrame(state.simAnimId);
+        state.simAnimId = null;
+      }
+      state.simulating = false;
+      const btn = document.getElementById("btnSimulate");
+      if (btn) btn.textContent = "▶ Simular Rotas";
+      const layer = document.getElementById("simVehiclesLayer");
+      if (layer) layer.innerHTML = "";
+    }
+
+    function toggleSimulation() {
+      if (state.simulating) {
+        stopSimulation();
+        return;
+      }
+
+      const activeRoutes = Object.keys(state.routes)
+        .map(Number)
+        .filter(r => state.routes[r].stops.length > 0);
+
+      if (activeRoutes.length === 0) {
+        showToast("Adicione paradas em pelo menos uma rota para simular!");
+        return;
+      }
+
+      state.simulating = true;
+      document.getElementById("btnSimulate").textContent = "⏹ Parar Simulação";
+
+      // Montar caminhos (pontos) de cada rota ativa
+      const paths = activeRoutes.map(rId => {
+        const pts = ["CD", ...state.routes[rId].stops, "CD"].map(getPoint);
+        const segs = [];
+        let totalLen = 0;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const len = Math.hypot(pts[i + 1].x - pts[i].x, pts[i + 1].y - pts[i].y);
+          segs.push({ p1: pts[i], p2: pts[i + 1], len, startLen: totalLen });
+          totalLen += len;
+        }
+        return { rId, color: ROUTE_META[rId].color, segs, totalLen };
+      });
+
+      const durationMs = 7500;
+      const startTs = performance.now();
+      const clockEl = document.getElementById("simClock");
+
+      function step(now) {
+        if (!state.simulating) return;
+        const progress = Math.min((now - startTs) / durationMs, 1);
+        clockEl.textContent = formatTime(START_TIME_MIN + progress * 180);
+
+        const layer = document.getElementById("simVehiclesLayer");
+        if (layer) {
+          let vHtml = "";
+          for (const path of paths) {
+            const dist = progress * path.totalLen;
+            const seg = path.segs.find(s => dist >= s.startLen && dist <= s.startLen + s.len) || path.segs[path.segs.length - 1];
+            const localT = seg.len > 0 ? (dist - seg.startLen) / seg.len : 1;
+            const x = seg.p1.x + (seg.p2.x - seg.p1.x) * localT;
+            const y = seg.p1.y + (seg.p2.y - seg.p1.y) * localT;
+
+            vHtml += `
+              <g transform="translate(${x}, ${y})">
+                <circle r="13" fill="${path.color}" stroke="#ffffff" stroke-width="2.5" />
+                <text x="0" y="4.5" text-anchor="middle" font-size="13">🚚</text>
+              </g>
+            `;
+          }
+          layer.innerHTML = vHtml;
+        }
+
+        if (progress < 1) {
+          state.simAnimId = requestAnimationFrame(step);
+        } else {
+          showToast("✅ Simulação concluída! Clique em 'Avaliar Operação' para ver sua nota.");
+          stopSimulation();
+        }
+      }
+
+      state.simAnimId = requestAnimationFrame(step);
+    }
+
+    /* ==========================================================================
+       10. MÓDULO DE AVALIAÇÃO PEDAGÓGICA (0 A 100)
+       ========================================================================== */
+    function openEvaluationModal() {
+      const g = computeGlobalMetrics();
+      const diagnostics = [];
+
+      // 1. Cobertura (25 pts)
+      const covPts = Math.round((g.allocated / g.totalOrders) * 25);
+      if (g.allocated === g.totalOrders) {
+        diagnostics.push({ cls: "diag-ok", text: `✓ Cobertura total: todos os ${g.totalOrders} pedidos foram alocados.` });
+      } else {
+        diagnostics.push({ cls: "diag-err", text: `✕ Faltam ${g.totalOrders - g.allocated} pedido(s) para alocar. Nenhum cliente pode ficar sem atendimento.` });
+      }
+
+      // 2. Conformidade de Carga e Térmica (30 pts)
+      let confPts = 30;
+      if (g.totalViolations > 0) {
+        confPts = Math.max(0, 30 - g.totalViolations * 15);
+        diagnostics.push({ cls: "diag-err", text: `✕ Foram detectadas ${g.totalViolations} violação(ões) crítica(s) de peso, cubagem ou temperatura.` });
+      } else if (g.allocated > 0) {
+        diagnostics.push({ cls: "diag-ok", text: `✓ Conformidade 100%: todas as cargas respeitam peso, cubagem e restrição térmica.` });
+      } else {
+        confPts = 0;
+      }
+
+      // 3. Pontualidade OTIF Global (25 pts)
+      const otifPts = Math.round((g.otifPct / 100) * 25);
+      if (g.otifPct === 100) {
+        diagnostics.push({ cls: "diag-ok", text: `✓ Excelente pontualidade! 100% dos pedidos entregues dentro da janela (OTIF).` });
+      } else if (g.otifPct >= 80) {
+        diagnostics.push({ cls: "diag-warn", text: `⚠ OTIF em ${g.otifPct}%. Tente reordenar as paradas prioritárias ou redistribuir entre as rotas.` });
+      } else {
+        diagnostics.push({ cls: "diag-err", text: `✕ OTIF baixo (${g.otifPct}%). Há atrasos relevantes nas janelas de entrega.` });
+      }
+
+      // 4. Eficiência de Frota e Multi-Rotas (20 pts)
+      let effPts = 20;
+      if (g.activeRoutesCount < 2) {
+        effPts -= 8;
+        diagnostics.push({ cls: "diag-warn", text: `⚠ O desafio pede ao menos 2 rotas simultâneas para equilibrar janelas e capacidade.` });
+      }
+
+      let underutilized = 0;
+      for (const rId of Object.keys(g.perRoute)) {
+        const m = g.perRoute[rId];
+        if (!m.isActive) continue;
+        const maxOcc = Math.max(m.weightPct, m.volumePct);
+        if ((m.vehicle.id === "toco" || m.vehicle.id === "vuc") && maxOcc < 38) {
+          underutilized++;
+          diagnostics.push({
+            cls: "diag-warn",
+            text: `⚠ Rota ${rId} usa ${m.vehicle.name} com apenas ${Math.round(maxOcc)}% de ocupação máxima. Um veículo menor reduziria o custo fixo.`
+          });
+        }
+      }
+      effPts = Math.max(0, effPts - underutilized * 6);
+      if (g.allocated === 0) effPts = 0;
+
+      if (underutilized === 0 && g.activeRoutesCount >= 2 && g.allocated > 0) {
+        diagnostics.push({ cls: "diag-ok", text: `✓ Boa adequação da frota! Veículos compatíveis com o perfil de peso e volume das rotas.` });
+      }
+
+      const totalScore = covPts + confPts + otifPts + effPts;
+      const circleBg = totalScore >= 85 ? "#16a34a" : totalScore >= 60 ? "#d97706" : "#dc2626";
+      const verdict =
+        totalScore >= 90 ? "Operação Nível Especialista! 🏆" :
+        totalScore >= 75 ? "Boa Operação! Pequenos ajustes elevam ainda mais o resultado." :
+        totalScore >= 50 ? "Operação Regular. Revise violações, janelas e escolha de veículos." :
+        "Operação Crítica. Replaneje as cargas e rotas.";
+
+      document.getElementById("evalModalBody").innerHTML = `
+        <div class="score-hero">
+          <div class="score-circle" style="background:${circleBg}">
+            ${totalScore}
+            <small>/ 100</small>
+          </div>
+          <div>
+            <h3 style="font-size:16px; margin-bottom:4px;">${verdict}</h3>
+            <p style="font-size:12.5px; color:#475569;">
+              Rotas ativas: <strong>${g.activeRoutesCount}</strong> • Distância total: <strong>${fmtNum(g.totalDistKm)} km</strong> • Custo total: <strong>R$ ${Math.round(g.totalCost)}</strong>
+            </p>
+          </div>
+        </div>
+
+        <div class="criteria-list">
+          <div class="criteria-card">
+            <h4>1. Cobertura de Pedidos</h4>
+            <div class="pts">${covPts} / 25 pts</div>
+          </div>
+          <div class="criteria-card">
+            <h4>2. Conformidade Carga &amp; Térmica</h4>
+            <div class="pts">${confPts} / 30 pts</div>
+          </div>
+          <div class="criteria-card">
+            <h4>3. Pontualidade OTIF Global</h4>
+            <div class="pts">${otifPts} / 25 pts</div>
+          </div>
+          <div class="criteria-card">
+            <h4>4. Eficiência de Frota e Custo</h4>
+            <div class="pts">${effPts} / 20 pts</div>
+          </div>
+        </div>
+
+        <h4 style="font-size:13px; margin-bottom:8px;">Diagnóstico Pedagógico:</h4>
+        <ul class="diag-list">
+          ${diagnostics.map(d => `<li class="${d.cls}">${d.text}</li>`).join("")}
+        </ul>
+      `;
+
+      document.getElementById("evalModal").classList.add("open");
+    }
+
+    /* ==========================================================================
+       11. EVENT LISTENERS E INICIALIZAÇÃO
+       ========================================================================== */
+    document.getElementById("scenarioSelect").addEventListener("change", (e) => {
+      loadScenario(Number(e.target.value));
+    });
+
+    document.getElementById("btnRandom").addEventListener("click", generateRandomScenario);
+    document.getElementById("btnSimulate").addEventListener("click", toggleSimulation);
+    document.getElementById("btnEvent").addEventListener("click", triggerEvent);
+    document.getElementById("btnEvaluate").addEventListener("click", openEvaluationModal);
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      loadScenario(state.scenarioIndex);
+      showToast("↺ Cenário reiniciado.");
+    });
+
+    document.getElementById("btnHelp").addEventListener("click", () => {
+      document.getElementById("helpModal").classList.add("open");
+    });
+
+    document.getElementById("btnClearEvent").addEventListener("click", () => {
+      state.activeEvent = null;
+      renderAll();
+      showToast("Imprevisto removido.");
+    });
+
+    document.getElementById("vehicleSelect").addEventListener("change", (e) => {
+      stopSimulation();
+      state.routes[state.activeRouteId].vehicleId = e.target.value;
+      renderAll();
+    });
+
+    document.getElementById("btnClearRoute").addEventListener("click", () => {
+      stopSimulation();
+      state.routes[state.activeRouteId].stops = [];
+      renderAll();
+    });
+
+    document.querySelectorAll(".filter-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".filter-pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.orderFilter = btn.dataset.filter;
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close).classList.remove("open");
+      });
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
+    // Inicializar com o Cenário 1
+    loadScenario(0);
+  </script>
+</body>
+</html>

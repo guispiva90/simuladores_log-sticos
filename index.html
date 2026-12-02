@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hub Logístico — Laboratório Virtual de Operações e Supply Chain</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    /* Custom scrollbar for clean presentation in classroom projection */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- =====================================================================
+       CABEÇALHO INSTITUCIONAL & PROGRESSO DO LABORATÓRIO
+  ====================================================================== -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+        
+        <!-- Identidade Visual -->
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-md shrink-0">
+            <svg class="w-7 h-7 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                Hub Logístico — Laboratório Virtual
+              </h1>
+              <span class="px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 rounded-full">
+                Operações &amp; Supply Chain • Modelo 80/20
+              </span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+              Ambiente integrado de simulação prática: do recebimento na doca à entrega Last Mile.
+            </p>
+          </div>
+        </div>
+
+        <!-- Barra de Progresso & Botões de Apoio -->
+        <div class="flex flex-wrap items-center gap-3">
+          <!-- Indicador de Progresso -->
+          <div class="bg-slate-800/90 border border-slate-700 rounded-xl px-3.5 py-2 flex items-center gap-3 min-w-[205px]">
+            <div class="flex-1">
+              <div class="flex items-center justify-between text-xs font-semibold mb-1">
+                <span class="text-slate-300">Progresso da Trilha</span>
+                <span id="progressText" class="text-emerald-400 font-bold">0/7 concluídos</span>
+              </div>
+              <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+                <div id="progressBar" class="h-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+            <button id="resetProgressBtn" title="Zerar progresso marcado" class="text-slate-400 hover:text-rose-400 p-1 rounded-lg transition-colors" aria-label="Zerar progresso">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Botão Roteiro de Aula (Meet) -->
+          <button id="openGuideBtn" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm shadow-sm transition-all cursor-pointer">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+            </svg>
+            <span>Roteiro de Aula (Meet)</span>
+          </button>
+
+          <!-- Botão Arquivos -->
+          <button id="openFilesBtn" class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-600 font-semibold text-xs sm:text-sm transition-all cursor-pointer">
+            <svg class="w-4 h-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+            </svg>
+            <span>Arquivos</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       FAIXA SUPERIOR: TRILHA OPERACIONAL PONTA A PONTA (ETAPAS 01 A 07)
+  ====================================================================== -->
+  <section class="bg-white border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div class="flex items-center justify-between mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>
+          <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">
+            Trilha Operacional Ponta a Ponta (Clique na etapa para iniciar o simulador)
+          </h2>
+        </div>
+        <span class="hidden sm:inline text-xs text-slate-500 font-medium">
+          Fluxo Físico &amp; Informacional: Recebimento → Armazenagem → Expedição
+        </span>
+      </div>
+
+      <div id="trailContainer" class="flex items-stretch gap-2 overflow-x-auto pb-1.5">
+        <!-- Preenchido via JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- =====================================================================
+       CONTEÚDO PRINCIPAL: FILTROS, BUSCA E GRADE DE SIMULADORES
+  ====================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    
+    <!-- Barra de Filtros por Macroprocesso & Busca Instantânea -->
+    <div class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 mb-6 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
+      
+      <!-- Abas de Macroprocesso -->
+      <div id="filterTabs" class="flex flex-wrap items-center gap-2">
+        <!-- Preenchido via JS -->
+      </div>
+
+      <!-- Busca Instantânea -->
+      <div class="relative w-full lg:w-80">
+        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+          <svg class="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+        </div>
+        <input
+          type="text"
+          id="searchInput"
+          placeholder="Buscar por tema, KPI (ex: OTIF, ABC)..."
+          class="w-full pl-9 pr-8 py-2 text-sm bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all"
+        />
+        <button id="clearSearchBtn" class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-600" title="Limpar busca">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Grade de Cartões dos Simuladores -->
+    <div id="cardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+      <!-- Preenchido via JS -->
+    </div>
+
+    <!-- Estado Vazio de Busca -->
+    <div id="emptyState" class="hidden bg-white rounded-2xl border border-slate-200 p-10 text-center shadow-sm">
+      <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </div>
+      <h3 class="text-base font-bold text-slate-800">Nenhum simulador encontrado</h3>
+      <p class="text-sm text-slate-500 mt-1">Tente limpar o filtro de busca ou selecionar outro macroprocesso.</p>
+      <button id="resetFiltersBtn" class="mt-4 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer">
+        Mostrar Todos os Simuladores
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span><strong>Hub Logístico</strong> — Laboratório Virtual de Operações e Supply Chain</span>
+      <span>Pronto para GitHub Pages, projeção em sala de aula e execução 100% local</span>
+    </div>
+  </footer>
+
+  <!-- =====================================================================
+       VISUALIZADOR INTEGRADO EM TELA CHEIA (OVERLAY COM IFRAME)
+  ====================================================================== -->
+  <div id="viewerOverlay" class="hidden fixed inset-0 z-50 bg-slate-950 flex flex-col">
+    <!-- Barra Superior Discreta do Visualizador -->
+    <div class="bg-slate-900 text-white border-b border-slate-700 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0 shadow-md">
+      
+      <div class="flex items-center gap-2.5 sm:gap-3">
+        <button id="closeViewerBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white border border-slate-600 text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+          <span>← Voltar ao Hub</span>
+        </button>
+
+        <div class="h-5 w-px bg-slate-700 hidden sm:block"></div>
+
+        <!-- Seletor Dropdown para Alternar Direto entre os 7 Simuladores -->
+        <div class="flex items-center gap-2">
+          <label for="viewerSwitcher" class="hidden md:inline text-xs font-semibold text-slate-400">Módulo:</label>
+          <select id="viewerSwitcher" class="bg-slate-800 text-white text-xs sm:text-sm font-semibold border border-slate-600 rounded-lg px-2.5 py-1.5 max-w-[230px] sm:max-w-md focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+            <!-- Preenchido via JS -->
+          </select>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="viewerFileTag" class="hidden xl:inline-block font-mono text-[11px] text-slate-400 bg-slate-800/80 px-2.5 py-1 rounded border border-slate-700">
+          arquivo.html
+        </span>
+
+        <button id="viewerToggleCompleteBtn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-colors cursor-pointer">
+          <!-- Atualizado via JS -->
+        </button>
+
+        <a id="viewerExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold transition-colors">
+          <span>Abrir em Nova Aba ↗</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Container do Iframe (100% da viewport restante) -->
+    <div class="flex-1 relative bg-white w-full h-full overflow-hidden">
+      <iframe id="simulatorFrame" src="about:blank" title="Simulador Logístico" class="w-full h-full border-0 block"></iframe>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: ROTEIRO DE AULA (MEET) — PERGUNTAS DISPARADORAS
+  ====================================================================== -->
+  <div id="guideModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+            <span class="text-amber-400">●</span> Roteiro de Aula (Meet &amp; Laboratório 80/20)
+          </h2>
+          <p class="text-xs text-slate-300 mt-0.5">
+            Perguntas disparadoras prontas para copiar e colar no chat durante a mediação síncrona.
+          </p>
+        </div>
+        <button id="closeGuideBtn" class="text-slate-400 hover:text-white p-1.5 rounded-lg transition-colors cursor-pointer" aria-label="Fechar">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="guideContent" class="p-6 overflow-y-auto space-y-4">
+        <!-- Preenchido via JS -->
+      </div>
+
+      <div class="bg-slate-50 border-t border-slate-200 px-6 py-3.5 flex items-center justify-between shrink-0">
+        <span class="text-xs text-slate-500">Dica: Use o modo 80% prática guiada em duplas / 20% fechamento de indicadores.</span>
+        <button id="closeGuideFooterBtn" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer">
+          Fechar Roteiro
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2: CONFIGURAÇÃO DE ARQUIVOS (GITHUB PAGES / PASTA RAIZ)
+  ====================================================================== -->
+  <div id="filesModal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[88vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
+            <span class="text-blue-400">●</span> Mapeamento de Arquivos do Hub
+          </h2>
+          <p class="text-xs text-slate-300 mt-0.5">
+            Todos os arquivos devem estar na mesma pasta raiz do <code class="text-blue-300">index.html</code>. Edite abaixo caso renomeie algum arquivo no GitHub.
+          </p>
+        </div>
+        <button id="closeFilesBtn" class="text-slate-400 hover:text-white p-1.5 rounded-lg transition-colors cursor-pointer" aria-label="Fechar">
+          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div id="filesListContainer" class="p-6 overflow-y-auto space-y-3">
+        <!-- Preenchido via JS -->
+      </div>
+
+      <div class="bg-slate-50 border-t border-slate-200 px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button id="restoreDefaultFilesBtn" class="px-3.5 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer">
+          Restaurar Nomes Padrão
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="cancelFilesBtn" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs sm:text-sm font-semibold rounded-xl transition-colors cursor-pointer">
+            Cancelar
+          </button>
+          <button id="saveFilesBtn" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold rounded-xl transition-colors cursor-pointer">
+            Salvar Alterações
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Feedback -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 text-xs sm:text-sm font-semibold flex items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toastMessage">Ação concluída</span>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. DADOS ESTRUTURADOS DOS 7 SIMULADORES DA TRILHA LOGÍSTICA
+    ========================================================================= */
+    const DEFAULT_SIMULATORS = [
+      {
+        id: 'agendamento_doca',
+        step: '01',
+        shortTitle: 'Agendamento de Docas',
+        title: 'Agendamento de Docas e Prevenção de Estadia',
+        category: 'Recebimento & Docas',
+        level: 'Intermediário',
+        duration: '25 min',
+        defaultFile: 'simulador_agendamento_doca.html',
+        description: 'Programação de janelas de descarga e carregamento, setup/higienização de doca, gestão de fila no pátio e prevenção de multas de estadia (demurrage).',
+        kpis: ['Custo de Estadia (R$)', 'Ocupação de Docas (%)', 'SLA Perecíveis'],
+        accent: 'blue',
+        iconSvg: `<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+        </svg>`,
+        meetPrompts: [
+          'Se chegarem juntos um caminhão paletizado comum e uma carga perecível com carência de 60 minutos, qual entra primeiro na doca e por quê?',
+          'Por que não podemos encaixar dois caminhões colados sem tempo de setup/higienização entre eles na grade da doca?',
+          'Como uma doca polivalente ajuda a absorver atrasos em cascata no horário de pico da tarde?'
+        ]
+      },
+      {
+        id: 'conferencia_cega',
+        step: '02',
+        shortTitle: 'Conferência Cega',
+        title: 'Conferência Cega e Recebimento na Doca',
+        category: 'Recebimento & Docas',
+        level: 'Essencial',
+        duration: '20 min',
+        defaultFile: 'simulador_conferência.html',
+        description: 'Inspeção física de paletes sem visualizar o DANFE, validação de fator de conversão, shelf-life mínimo, detecção de avarias ocultas e decisão de recebimento.',
+        kpis: ['Divergência Física vs. NF', 'Shelf-Life Mínimo', 'Prejuízo Evitado (R$)'],
+        accent: 'cyan',
+        iconSvg: `<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+        </svg>`,
+        meetPrompts: [
+          'Qual o risco de entregar a Nota Fiscal (DANFE) na mão do conferente antes da contagem física na doca?',
+          'Recebemos um lote com validade abaixo do shelf-life mínimo acordado, mas sem avaria física: devemos Aceitar com Ressalva ou Recusar?',
+          'Como um erro de fator de conversão (caixa com 12 vs. unidade) na doca contamina todo o estoque do WMS?'
+        ]
+      },
+      {
+        id: 'inventario_ciclico',
+        step: '03',
+        shortTitle: 'Inventário Cíclico',
+        title: 'Acuracidade e Inventário Cíclico',
+        category: 'Controle de Estoques',
+        level: 'Intermediário',
+        duration: '25 min',
+        defaultFile: 'simulador_inventário_conferência.html',
+        description: 'Auditoria de saldo sistema vs. contagem física, investigação de evidências e causa raiz, solicitação estratégica de recontagem e ajuste de inventário.',
+        kpis: ['Acuracidade Itens (%)', 'Acuracidade Valor (%)', 'Furo Bruto vs. Líquido'],
+        accent: 'indigo',
+        iconSvg: `<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>`,
+        meetPrompts: [
+          'Se um SKU tem falta de -R$ 5.000 e outro tem sobra de +R$ 5.000, o estoque está 100% acurado? Expliquem a diferença entre Furo Líquido e Furo Bruto.',
+          'Por que o inventário cíclico foca com maior frequência nos itens Classe A em vez de parar o CD inteiro uma vez por ano?',
+          'Antes de lançar um ajuste contábil de baixa, quais evidências operacionais precisam ser investigadas?'
+        ]
+      },
+      {
+        id: 'curva_abc_pp',
+        step: '04',
+        shortTitle: 'Curva ABC & PP',
+        title: 'Curva ABC e Ponto de Pedido',
+        category: 'Controle de Estoques',
+        level: 'Essencial',
+        duration: '20 min',
+        defaultFile: 'simulador_abc_pp.html',
+        description: 'Gráfico de Pareto dinâmico, simulação de demanda, lead time e estoque de segurança em tempo real, picking rápido e cadastro de novos produtos.',
+        kpis: ['Classificação ABC', 'Ponto de Pedido (PP)', 'Risco de Ruptura'],
+        accent: 'violet',
+        iconSvg: `<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+        </svg>`,
+        meetPrompts: [
+          'Um item barato (baixo valor unitário) pode ser Classe A se tiver giro altíssimo? O que define a Curva ABC tradicional?',
+          'O que acontece com o Ponto de Pedido (PP) quando o fornecedor aumenta o Lead Time de entrega de 5 para 10 dias?',
+          'Qual o impacto financeiro de manter Estoque de Segurança alto demais em itens Classe A vs. Classe C?'
+        ]
+      },
+      {
+        id: 'cubagem_veiculos',
+        step: '05',
+        shortTitle: 'Cubagem & Eixos',
+        title: 'Cubagem e Carregamento de Veículos',
+        category: 'Expedição, Frota & Rotas',
+        level: 'Intermediário',
+        duration: '25 min',
+        defaultFile: 'simulador_cubagem.html',
+        description: 'Alocação de volumes na carroceria respeitando cubagem (m³), limite de peso por eixo dianteiro/traseiro, fragilidade e regras de empilhamento.',
+        kpis: ['Cubagem Utilizada (%)', 'Peso por Eixo (kg)', 'Estiva & Fragilidade'],
+        accent: 'emerald',
+        iconSvg: `<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+        </svg>`,
+        meetPrompts: [
+          'Como um caminhão pode ser multado na balança rodoviária mesmo estando abaixo da capacidade total de carga em toneladas?',
+          'O que significa "cubar" o veículo antes de atingir o limite de peso (carga volumosa e leve) e como o fator de cubagem resolve isso?',
+          'Por que o plano de carregamento deve considerar a ordem inversa das entregas (LIFO na carroceria)?'
+        ]
+      },
+      {
+        id: 'roteirizacao_last_mile',
+        step: '06',
+        shortTitle: 'Roteirização Last Mile',
+        title: 'Roteirização e Janelas de Entrega Last Mile',
+        category: 'Expedição, Frota & Rotas',
+        level: 'Intermediário',
+        duration: '25 min',
+        defaultFile: 'simulador_roteirização.html',
+        description: 'Sequenciamento de entregas urbanas no mapa, cumprimento de janelas de recebimento dos clientes, consumo de combustível e reação a imprevistos.',
+        kpis: ['Taxa OTIF (%)', 'Distância Total (km)', 'Consumo Combustível (L)'],
+        accent: 'amber',
+        iconSvg: `<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>`,
+        meetPrompts: [
+          'Nem sempre o caminho mais curto em quilômetros é o melhor roteiro: quando uma janela de recebimento obriga a fazer um desvio?',
+          'Como um bloqueio viário no meio da rota afeta o indicador OTIF (On-Time In-Full) das entregas seguintes?',
+          'Qual o custo oculto de uma reentrega quando o motorista chega 15 minutos após o fechamento da doca do cliente?'
+        ]
+      },
+      {
+        id: 'integrado_frota',
+        step: '07',
+        shortTitle: 'Frota & Multi-Rotas',
+        title: 'Simulador Integrado de Frota, Carga e Multi-Rotas',
+        category: 'Expedição, Frota & Rotas',
+        level: 'Avançado',
+        duration: '35 min',
+        defaultFile: 'simulador_integrado_frota.html',
+        description: 'Seleção de múltiplos veículos da frota, composição de carga por peso/cubagem/temperatura e operação coordenada de 2 ou 3 rotas simultâneas.',
+        kpis: ['OTIF Global (%)', 'Ocupação Peso & m³', 'Conformidade Térmica'],
+        accent: 'rose',
+        iconSvg: `<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+        </svg>`,
+        meetPrompts: [
+          'Na hora de dimensionar a frota do dia, vale mais usar um caminhão grande meio vazio ou dois utilitários menores bem ocupados?',
+          'Quais pedidos nunca podem ser consolidados no mesmo compartimento de carga por incompatibilidade térmica ou sanitária?',
+          'Analisando o painel final, qual decisão teve maior impacto no custo por entrega: escolha do veículo ou sequenciamento da rota?'
+        ]
+      }
+    ];
+
+    const CATEGORIES = [
+      { id: 'ALL', label: 'Todos os Simuladores' },
+      { id: 'Recebimento & Docas', label: 'Recebimento & Docas' },
+      { id: 'Controle de Estoques', label: 'Controle de Estoques' },
+      { id: 'Expedição, Frota & Rotas', label: 'Expedição, Frota & Rotas' }
+    ];
+
+    /* =========================================================================
+       2. ESTADO PERSISTENTE (LOCALSTORAGE)
+    ========================================================================= */
+    const STORAGE_COMPLETED_KEY = 'hub_logistico_completed_v1';
+    const STORAGE_FILES_KEY = 'hub_logistico_files_v1';
+
+    let completedIds = new Set();
+    let customFileMap = {};
+    let activeCategory = 'ALL';
+    let searchQuery = '';
+    let currentViewerSimId = null;
+
+    function loadState() {
+      try {
+        const savedCompleted = JSON.parse(localStorage.getItem(STORAGE_COMPLETED_KEY) || '[]');
+        if (Array.isArray(savedCompleted)) {
+          completedIds = new Set(savedCompleted);
+        }
+      } catch (e) {
+        completedIds = new Set();
+      }
+
+      try {
+        const savedFiles = JSON.parse(localStorage.getItem(STORAGE_FILES_KEY) || '{}');
+        if (savedFiles && typeof savedFiles === 'object') {
+          customFileMap = savedFiles;
+        }
+      } catch (e) {
+        customFileMap = {};
+      }
+    }
+
+    function saveCompleted() {
+      try {
+        localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify([...completedIds]));
+      } catch (e) {
+        console.warn('Não foi possível salvar no localStorage:', e);
+      }
+    }
+
+    function saveCustomFiles() {
+      try {
+        localStorage.setItem(STORAGE_FILES_KEY, JSON.stringify(customFileMap));
+      } catch (e) {
+        console.warn('Não foi possível salvar mapeamento de arquivos:', e);
+      }
+    }
+
+    function getFilePath(sim) {
+      const custom = customFileMap[sim.id];
+      return (custom && custom.trim()) ? custom.trim() : sim.defaultFile;
+    }
+
+    function getEncodedUrl(filePath) {
+      return encodeURI(filePath);
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const toastMessage = document.getElementById('toastMessage');
+      toastMessage.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2800);
+    }
+
+    /* =========================================================================
+       3. FUNÇÕES DE RENDERIZAÇÃO
+    ========================================================================= */
+    function getAccentClasses(accent) {
+      const map = {
+        blue:    { badge: 'bg-blue-50 text-blue-700 border-blue-200',       iconBg: 'bg-blue-600 text-white',       ring: 'hover:border-blue-400' },
+        cyan:    { badge: 'bg-cyan-50 text-cyan-700 border-cyan-200',       iconBg: 'bg-cyan-600 text-white',       ring: 'hover:border-cyan-400' },
+        indigo:  { badge: 'bg-indigo-50 text-indigo-700 border-indigo-200', iconBg: 'bg-indigo-600 text-white',     ring: 'hover:border-indigo-400' },
+        violet:  { badge: 'bg-violet-50 text-violet-700 border-violet-200', iconBg: 'bg-violet-600 text-white',     ring: 'hover:border-violet-400' },
+        emerald: { badge: 'bg-emerald-50 text-emerald-700 border-emerald-200', iconBg: 'bg-emerald-600 text-white', ring: 'hover:border-emerald-400' },
+        amber:   { badge: 'bg-amber-50 text-amber-800 border-amber-200',    iconBg: 'bg-amber-500 text-slate-950',  ring: 'hover:border-amber-400' },
+        rose:    { badge: 'bg-rose-50 text-rose-700 border-rose-200',       iconBg: 'bg-rose-600 text-white',       ring: 'hover:border-rose-400' }
+      };
+      return map[accent] || map.blue;
+    }
+
+    function renderProgress() {
+      const total = DEFAULT_SIMULATORS.length;
+      const done = DEFAULT_SIMULATORS.filter(s => completedIds.has(s.id)).length;
+      const pct = Math.round((done / total) * 100);
+
+      document.getElementById('progressText').textContent = `${done}/${total} concluídos`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+    }
+
+    function renderTrail() {
+      const container = document.getElementById('trailContainer');
+      container.innerHTML = DEFAULT_SIMULATORS.map((sim, index) => {
+        const isDone = completedIds.has(sim.id);
+        const arrow = index < DEFAULT_SIMULATORS.length - 1
+          ? `<div class="flex items-center text-slate-300 shrink-0 px-0.5">
+               <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+               </svg>
+             </div>`
+          : '';
+
+        return `
+          <button
+            onclick="openSimulator('${sim.id}')"
+            class="group flex items-center gap-2.5 px-3 py-2 rounded-xl border text-left transition-all shrink-0 cursor-pointer ${
+              isDone
+                ? 'bg-emerald-50/70 border-emerald-300 hover:bg-emerald-100/70'
+                : 'bg-slate-50 border-slate-200 hover:bg-blue-50 hover:border-blue-300'
+            }"
+            title="Abrir Etapa ${sim.step}: ${sim.title}"
+          >
+            <span class="w-6 h-6 rounded-lg text-[11px] font-extrabold flex items-center justify-center shrink-0 ${
+              isDone
+                ? 'bg-emerald-600 text-white'
+                : 'bg-slate-800 text-white group-hover:bg-blue-600'
+            }">
+              ${isDone ? '✓' : sim.step}
+            </span>
+            <div class="pr-1">
+              <div class="text-[10px] font-bold uppercase tracking-wider ${isDone ? 'text-emerald-700' : 'text-slate-400 group-hover:text-blue-600'}">
+                Etapa ${sim.step}
+              </div>
+              <div class="text-xs font-bold text-slate-800 whitespace-nowrap">
+                ${sim.shortTitle}
+              </div>
+            </div>
+          </button>
+          ${arrow}
+        `;
+      }).join('');
+    }
+
+    function renderFilterTabs() {
+      const container = document.getElementById('filterTabs');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const count = cat.id === 'ALL'
+          ? DEFAULT_SIMULATORS.length
+          : DEFAULT_SIMULATORS.filter(s => s.category === cat.id).length;
+
+        const isActive = activeCategory === cat.id;
+        return `
+          <button
+            onclick="setCategory('${cat.id}')"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+              isActive
+                ? 'bg-slate-900 text-white shadow-sm'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }"
+          >
+            ${cat.label} <span class="ml-1 opacity-80">(${count})</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCards() {
+      const grid = document.getElementById('cardsGrid');
+      const emptyState = document.getElementById('emptyState');
+      const q = searchQuery.trim().toLowerCase();
+
+      const filtered = DEFAULT_SIMULATORS.filter(sim => {
+        const matchesCat = activeCategory === 'ALL' || sim.category === activeCategory;
+        if (!matchesCat) return false;
+        if (!q) return true;
+
+        const haystack = [
+          sim.title,
+          sim.shortTitle,
+          sim.category,
+          sim.description,
+          sim.step,
+          getFilePath(sim),
+          ...sim.kpis
+        ].join(' ').toLowerCase();
+
+        return haystack.includes(q);
+      });
+
+      if (filtered.length === 0) {
+        grid.classList.add('hidden');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      grid.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+
+      grid.innerHTML = filtered.map(sim => {
+        const isDone = completedIds.has(sim.id);
+        const filePath = getFilePath(sim);
+        const encodedUrl = getEncodedUrl(filePath);
+        const colors = getAccentClasses(sim.accent);
+
+        const kpiTags = sim.kpis.map(kpi => `
+          <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+            ${kpi}
+          </span>
+        `).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border-2 ${isDone ? 'border-emerald-400/80' : 'border-slate-200'} ${colors.ring} shadow-sm hover:shadow-md transition-all flex flex-col justify-between overflow-hidden">
+            
+            <!-- Topo do Cartão -->
+            <div class="p-5 pb-4">
+              <div class="flex items-start justify-between gap-3 mb-3.5">
+                <div class="flex items-center gap-3">
+                  <div class="w-11 h-11 rounded-xl ${colors.iconBg} flex items-center justify-center shadow-sm shrink-0">
+                    ${sim.iconSvg}
+                  </div>
+                  <div>
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-900 text-white">
+                        ETAPA ${sim.step}
+                      </span>
+                      <span class="px-2 py-0.5 rounded-md text-[11px] font-bold border ${colors.badge}">
+                        ${sim.category}
+                      </span>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-500 mt-1">
+                      <span>Nível: ${sim.level}</span>
+                      <span>•</span>
+                      <span>⏱ ${sim.duration}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Botão Marcar Concluído -->
+                <button
+                  onclick="toggleComplete('${sim.id}')"
+                  title="${isDone ? 'Desmarcar conclusão' : 'Marcar prática como concluída'}"
+                  class="w-8 h-8 rounded-xl border flex items-center justify-center font-bold text-sm transition-all shrink-0 cursor-pointer ${
+                    isDone
+                      ? 'bg-emerald-600 border-emerald-600 text-white shadow-sm'
+                      : 'bg-slate-50 border-slate-300 text-slate-400 hover:text-emerald-600 hover:border-emerald-400'
+                  }"
+                  aria-label="Marcar prática concluída"
+                >
+                  ✓
+                </button>
+              </div>
+
+              <!-- Título & Descrição -->
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug mb-2">
+                ${sim.title}
+              </h3>
+              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed mb-4">
+                ${sim.description}
+              </p>
+
+              <!-- Tags de KPIs -->
+              <div>
+                <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
+                  KPIs &amp; Indicadores Trabalhados
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${kpiTags}
+                </div>
+              </div>
+            </div>
+
+            <!-- Rodapé do Cartão com Arquivo Vinculado e Ações -->
+            <div class="bg-slate-50 border-t border-slate-200 px-5 py-3.5 space-y-2.5">
+              <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <span class="font-medium">Arquivo vinculado:</span>
+                <code class="font-mono text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200 truncate max-w-[210px]" title="${filePath}">
+                  ${filePath}
+                </code>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  onclick="openSimulator('${sim.id}')"
+                  class="flex-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors cursor-pointer"
+                >
+                  <span>Abrir Simulador</span>
+                </button>
+                <a
+                  href="${encodedUrl}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="inline-flex items-center justify-center px-3 py-2.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold transition-colors whitespace-nowrap"
+                  title="Abrir diretamente em nova aba do navegador"
+                >
+                  Abrir em Nova Aba ↗
+                </a>
+              </div>
+            </div>
+
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderProgress();
+      renderTrail();
+      renderFilterTabs();
+      renderCards();
+    }
+
+    /* =========================================================================
+       4. INTERAÇÕES DE FILTRO, PROGRESSO E VISUALIZADOR INTEGRADO
+    ========================================================================= */
+    function setCategory(catId) {
+      activeCategory = catId;
+      renderFilterTabs();
+      renderCards();
+    }
+
+    function toggleComplete(simId) {
+      if (completedIds.has(simId)) {
+        completedIds.delete(simId);
+        showToast('Módulo desmarcado.');
+      } else {
+        completedIds.add(simId);
+        const sim = DEFAULT_SIMULATORS.find(s => s.id === simId);
+        showToast(`Etapa ${sim.step} (${sim.shortTitle}) marcada como concluída!`);
+      }
+      saveCompleted();
+      renderAll();
+      if (currentViewerSimId === simId) {
+        updateViewerHeader(simId);
+      }
+    }
+
+    function openSimulator(simId) {
+      const sim = DEFAULT_SIMULATORS.find(s => s.id === simId);
+      if (!sim) return;
+
+      currentViewerSimId = simId;
+      const overlay = document.getElementById('viewerOverlay');
+      const switcher = document.getElementById('viewerSwitcher');
+      const frame = document.getElementById('simulatorFrame');
+
+      // Popula o dropdown de troca rápida
+      switcher.innerHTML = DEFAULT_SIMULATORS.map(s => `
+        <option value="${s.id}" ${s.id === simId ? 'selected' : ''}>
+          Etapa ${s.step} — ${s.title}
+        </option>
+      `).join('');
+
+      updateViewerHeader(simId);
+
+      const filePath = getFilePath(sim);
+      frame.src = getEncodedUrl(filePath);
+
+      overlay.classList.remove('hidden');
+      document.body.classList.add('overflow-hidden');
+    }
+
+    function updateViewerHeader(simId) {
+      const sim = DEFAULT_SIMULATORS.find(s => s.id === simId);
+      if (!sim) return;
+
+      const filePath = getFilePath(sim);
+      const isDone = completedIds.has(simId);
+
+      document.getElementById('viewerFileTag').textContent = filePath;
+      document.getElementById('viewerExternalLink').href = getEncodedUrl(filePath);
+
+      const toggleBtn = document.getElementById('viewerToggleCompleteBtn');
+      if (isDone) {
+        toggleBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-bold transition-colors cursor-pointer';
+        toggleBtn.innerHTML = '<span>✓ Concluído</span>';
+      } else {
+        toggleBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white border border-slate-600 text-xs sm:text-sm font-bold transition-colors cursor-pointer';
+        toggleBtn.innerHTML = '<span>Marcar Concluído</span>';
+      }
+    }
+
+    function closeViewer() {
+      const overlay = document.getElementById('viewerOverlay');
+      const frame = document.getElementById('simulatorFrame');
+      overlay.classList.add('hidden');
+      document.body.classList.remove('overflow-hidden');
+      frame.src = 'about:blank';
+      currentViewerSimId = null;
+    }
+
+    /* =========================================================================
+       5. MODAL: ROTEIRO DE AULA (MEET)
+    ========================================================================= */
+    function openGuideModal() {
+      const container = document.getElementById('guideContent');
+      container.innerHTML = DEFAULT_SIMULATORS.map(sim => {
+        const promptsHtml = sim.meetPrompts.map((p, idx) => `
+          <div class="flex items-start justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed">
+              <span class="font-bold text-blue-700 mr-1">Q${idx + 1}:</span> ${p}
+            </p>
+            <button
+              onclick="copyPromptText(${JSON.stringify(p).replace(/"/g, '&quot;')})"
+              class="shrink-0 px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-300 text-[11px] font-bold transition-colors cursor-pointer"
+              title="Copiar pergunta para colar no chat do Meet"
+            >
+              Copiar
+            </button>
+          </div>
+        `).join('');
+
+        return `
+          <div class="border border-slate-200 rounded-2xl p-4 bg-white shadow-2xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md text-xs font-extrabold bg-slate-900 text-white">
+                  Etapa ${sim.step}
+                </span>
+                <h3 class="font-extrabold text-sm sm:text-base text-slate-900">${sim.title}</h3>
+              </div>
+              <button
+                onclick="document.getElementById('guideModal').classList.add('hidden'); openSimulator('${sim.id}')"
+                class="text-xs font-bold text-blue-600 hover:text-blue-800 underline cursor-pointer"
+              >
+                Abrir simulador →
+              </button>
+            </div>
+            <div class="space-y-2">
+              ${promptsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('guideModal').classList.remove('hidden');
+    }
+
+    function copyPromptText(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Pergunta copiada para a área de transferência!');
+      } catch (err) {
+        showToast('Não foi possível copiar automaticamente.');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    /* =========================================================================
+       6. MODAL: MAPEAMENTO DE ARQUIVOS
+    ========================================================================= */
+    function openFilesModal() {
+      const container = document.getElementById('filesListContainer');
+      container.innerHTML = DEFAULT_SIMULATORS.map(sim => {
+        const currentVal = getFilePath(sim);
+        return `
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded text-[11px] font-extrabold bg-slate-800 text-white">Etapa ${sim.step}</span>
+                <span class="text-sm font-bold text-slate-900 truncate">${sim.title}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 mt-1">
+                Padrão: <code class="font-mono text-slate-700">${sim.defaultFile}</code>
+              </div>
+            </div>
+            <div class="w-full sm:w-72 shrink-0">
+              <input
+                type="text"
+                data-file-sim-id="${sim.id}"
+                value="${currentVal}"
+                class="w-full px-3 py-2 text-xs font-mono bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('filesModal').classList.remove('hidden');
+    }
+
+    /* =========================================================================
+       7. INICIALIZAÇÃO E EVENT LISTENERS
+    ========================================================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAll();
+
+      // Busca instantânea
+      const searchInput = document.getElementById('searchInput');
+      const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value;
+        clearSearchBtn.classList.toggle('hidden', !searchQuery);
+        renderCards();
+      });
+
+      clearSearchBtn.addEventListener('click', () => {
+        searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderCards();
+      });
+
+      document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+        activeCategory = 'ALL';
+        searchQuery = '';
+        searchInput.value = '';
+        clearSearchBtn.classList.add('hidden');
+        renderAll();
+      });
+
+      // Zerar progresso
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        if (completedIds.size === 0) {
+          showToast('O progresso já está zerado.');
+          return;
+        }
+        completedIds.clear();
+        saveCompleted();
+        renderAll();
+        showToast('Progresso da trilha reiniciado (0/7).');
+      });
+
+      // Controles do Visualizador Integrado
+      document.getElementById('closeViewerBtn').addEventListener('click', closeViewer);
+
+      document.getElementById('viewerSwitcher').addEventListener('change', (e) => {
+        openSimulator(e.target.value);
+      });
+
+      document.getElementById('viewerToggleCompleteBtn').addEventListener('click', () => {
+        if (currentViewerSimId) {
+          toggleComplete(currentViewerSimId);
+        }
+      });
+
+      // Modal Roteiro de Aula (Meet)
+      document.getElementById('openGuideBtn').addEventListener('click', openGuideModal);
+      document.getElementById('closeGuideBtn').addEventListener('click', () => {
+        document.getElementById('guideModal').classList.add('hidden');
+      });
+      document.getElementById('closeGuideFooterBtn').addEventListener('click', () => {
+        document.getElementById('guideModal').classList.add('hidden');
+      });
+
+      // Modal Arquivos
+      document.getElementById('openFilesBtn').addEventListener('click', openFilesModal);
+      document.getElementById('closeFilesBtn').addEventListener('click', () => {
+        document.getElementById('filesModal').classList.add('hidden');
+      });
+      document.getElementById('cancelFilesBtn').addEventListener('click', () => {
+        document.getElementById('filesModal').classList.add('hidden');
+      });
+
+      document.getElementById('restoreDefaultFilesBtn').addEventListener('click', () => {
+        customFileMap = {};
+        saveCustomFiles();
+        openFilesModal();
+        renderCards();
+        showToast('Nomes padrão dos 7 arquivos restaurados.');
+      });
+
+      document.getElementById('saveFilesBtn').addEventListener('click', () => {
+        const inputs = document.querySelectorAll('[data-file-sim-id]');
+        inputs.forEach(input => {
+          const simId = input.getAttribute('data-file-sim-id');
+          const val = input.value.trim();
+          const def = DEFAULT_SIMULATORS.find(s => s.id === simId).defaultFile;
+          if (val && val !== def) {
+            customFileMap[simId] = val;
+          } else {
+            delete customFileMap[simId];
+          }
+        });
+        saveCustomFiles();
+        document.getElementById('filesModal').classList.add('hidden');
+        renderCards();
+        showToast('Mapeamento de arquivos atualizado com sucesso!');
+      });
+
+      // Fechar modais ou visualizador com tecla ESC
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (!document.getElementById('guideModal').classList.contains('hidden')) {
+            document.getElementById('guideModal').classList.add('hidden');
+          } else if (!document.getElementById('filesModal').classList.contains('hidden')) {
+            document.getElementById('filesModal').classList.add('hidden');
+          } else if (!document.getElementById('viewerOverlay').classList.contains('hidden')) {
+            closeViewer();
+          }
+        }
+      });
+    });
+  </script>
+</body>
+</html>

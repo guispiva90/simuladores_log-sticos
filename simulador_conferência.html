@@ -1,0 +1,2042 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Conferência Cega e Recebimento — Logística & Armazenagem</title>
+  <style>
+    /* ==========================================================================
+       DESIGN SYSTEM INDUSTRIAL / LOGÍSTICA (ALTO CONTRASTE PARA PROJEÇÃO)
+       ========================================================================== */
+    :root {
+      --bg-app: #e2e8f0;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-danfe: #fffbeb;
+      --border-danfe: #f59e0b;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+
+      --navy: #0f172a;
+      --blue: #1d4ed8;
+      --blue-soft: #dbeafe;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --purple: #6d28d9;
+      --purple-bg: #ede9fe;
+
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 34px rgba(15, 23, 42, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       CABEÇALHO PRINCIPAL
+       ========================================================================== */
+    .topbar {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .date-badge {
+      background: #1e3a8a;
+      border: 1px solid #3b82f6;
+      color: #dbeafe;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .brand span.sub {
+      display: block;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 7px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+
+    .btn-warning { background: #f59e0b; color: #0f172a; }
+    .btn-warning:hover:not(:disabled) { background: #d97706; color: #fff; }
+
+    .btn-dark { background: #334155; color: #f8fafc; }
+    .btn-dark:hover:not(:disabled) { background: #475569; }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
+
+    .btn-sm { padding: 5px 9px; font-size: 11.5px; }
+
+    /* ==========================================================================
+       BARRA DE FLUXO OPERACIONAL E POLÍTICA DO CD
+       ========================================================================== */
+    .policy-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .steps-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .step-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11.5px;
+      background: #f1f5f9;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .step-chip.active {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-color: #93c5fd;
+    }
+
+    .step-chip.done {
+      background: var(--green-bg);
+      color: var(--green);
+      border-color: #86efac;
+    }
+
+    .cd-policy-tag {
+      background: #fef3c7;
+      border: 1px solid #fcd34d;
+      color: #92400e;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* ==========================================================================
+       WORKSPACE 3 COLUNAS
+       ========================================================================== */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 370px 1fr 410px;
+      gap: 12px;
+      padding: 12px;
+      height: calc(100vh - 98px);
+      min-height: 620px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .panel-header {
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+    }
+
+    /* ==========================================================================
+       PAINEL ESQUERDO: DANFE SIMPLIFICADO
+       ========================================================================== */
+    .danfe-panel {
+      background: #fffdf5;
+      border-color: #f59e0b;
+    }
+
+    .danfe-header {
+      background: #fef3c7;
+      border-bottom: 1.5px dashed #d97706;
+    }
+
+    .danfe-doc {
+      border: 1.5px solid #cbd5e1;
+      background: #ffffff;
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+
+    .danfe-top-grid {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      border-bottom: 1.5px solid #0f172a;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+
+    .danfe-title-box strong {
+      display: block;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .danfe-title-box span {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .danfe-meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      font-size: 11.5px;
+      margin-bottom: 8px;
+    }
+
+    .danfe-field {
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 4px 6px;
+      background: #f8fafc;
+    }
+
+    .danfe-field label {
+      display: block;
+      font-size: 9.5px;
+      text-transform: uppercase;
+      color: var(--text-light);
+      font-weight: 700;
+    }
+
+    .danfe-field span {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .blind-banner {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .blind-banner p {
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+
+    .danfe-item-card {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 8px;
+      margin-bottom: 8px;
+      background: #ffffff;
+    }
+
+    .danfe-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .sku-code {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      background: #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .danfe-item-desc {
+      font-weight: 700;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+
+    .danfe-item-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px 8px;
+      font-size: 11.5px;
+      background: #f8fafc;
+      padding: 6px;
+      border-radius: 5px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .masked-val {
+      font-family: var(--font-mono);
+      background: #1e293b;
+      color: #fbbf24;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       PAINEL CENTRAL: ÁREA DE DOCA / PALETES FÍSICOS
+       ========================================================================== */
+    .dock-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 10px;
+    }
+
+    .pallet-card {
+      border: 1.5px solid var(--border);
+      border-radius: 9px;
+      background: #ffffff;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .pallet-card.selected {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.2);
+    }
+
+    .pallet-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pallet-badge {
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 5px;
+    }
+
+    .cond-pill {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .cond-ok { background: var(--green-bg); color: var(--green); }
+    .cond-warn { background: var(--amber-bg); color: var(--amber); }
+    .cond-bad { background: var(--red-bg); color: var(--red); }
+
+    .pallet-visual-box {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .physical-label {
+      flex: 1;
+      font-size: 11.5px;
+      background: #ffffff;
+      border: 1px dashed #64748b;
+      padding: 6px 8px;
+      border-radius: 5px;
+    }
+
+    .physical-label div {
+      margin-bottom: 2px;
+    }
+
+    .hidden-reveal-box {
+      background: #fef2f2;
+      border: 1px solid #fca5a5;
+      color: #991b1b;
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .hidden-reveal-box.clean {
+      background: #f0fdf4;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .quick-counter {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+    .counter-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .cnt-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      font-weight: 800;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .cnt-btn:hover { background: #e2e8f0; }
+
+    /* ==========================================================================
+       PAINEL DIREITO: APONTAMENTO DE DIVERGÊNCIAS E DECISÃO
+       ========================================================================== */
+    .report-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 9px;
+      background: #ffffff;
+    }
+
+    .report-card.dec-accept { border-left: 5px solid var(--green); }
+    .report-card.dec-reserve { border-left: 5px solid var(--amber); }
+    .report-card.dec-refuse { border-left: 5px solid var(--red); }
+
+    .report-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--text-light);
+      margin-bottom: 2px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid var(--border-strong);
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #ffffff;
+      color: var(--text-main);
+    }
+
+    .total-units-pill {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 5px 7px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .decision-group {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin: 7px 0;
+    }
+
+    .dec-btn {
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-muted);
+      border-radius: 6px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.12s;
+    }
+
+    .dec-btn.active-accept { background: var(--green); color: #fff; border-color: var(--green); }
+    .dec-btn.active-reserve { background: #f59e0b; color: #0f172a; border-color: #d97706; }
+    .dec-btn.active-refuse { background: var(--red); color: #fff; border-color: var(--red); }
+
+    .reason-box {
+      margin-top: 6px;
+      padding: 6px;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 5px;
+    }
+
+    .reason-box.refuse-mode {
+      background: #fef2f2;
+      border-color: #fca5a5;
+    }
+
+    /* ==========================================================================
+       MODAIS E TOASTS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 820px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 { font-size: 16px; font-weight: 800; }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      font-size: 13px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .score-banner {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .score-ring {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 24px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .score-ring small { font-size: 10px; opacity: 0.9; }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pillar-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      background: #ffffff;
+    }
+
+    .pillar-card span {
+      display: block;
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .pillar-card strong {
+      font-size: 16px;
+      color: var(--text-main);
+    }
+
+    .audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .audit-table th, .audit-table td {
+      border: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .audit-table th {
+      background: #f1f5f9;
+      font-weight: 800;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* ==========================================================================
+       RESPONSIVIDADE
+       ========================================================================== */
+    @media (max-width: 1220px) {
+      .workspace { grid-template-columns: 330px 1fr 360px; }
+    }
+
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .pillars-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO PRINCIPAL -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">📋</div>
+      <div>
+        <h1>
+          Simulador de Conferência Cega e Recebimento
+          <span class="date-badge">📅 Data Base Doca: 02/12/2026</span>
+        </h1>
+        <span class="sub">Armazenagem &amp; Controle de Materiais • Inspeção Física, DANFE e Tomada de Decisão</span>
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <select id="scenarioSelect" class="control-select" aria-label="Cenário na Doca">
+        <option value="0">Cenário 1: Carga Conforme (Calibração)</option>
+        <option value="1">Cenário 2: Divergência de Qtd, SKU e Fator</option>
+        <option value="2">Cenário 3: Risco Sanitário / Lote Vencido</option>
+        <option value="3">Cenário 4: Carga Crítica Mista &amp; Lacre Violado</option>
+      </select>
+
+      <button class="btn btn-dark" id="btnRandom" title="Gerar nova carga aleatória na doca">🎲 Gerar Nova Carga Aleatória</button>
+
+      <select id="modeSelect" class="control-select" aria-label="Modo de Operação">
+        <option value="blind">🔒 Conferência Cega Real</option>
+        <option value="side">👁️ Lado a Lado Direto</option>
+      </select>
+
+      <button class="btn btn-dark" id="btnPop">📋 POP de Recebimento</button>
+      <button class="btn btn-success" id="btnFinish">✅ Finalizar Recebimento &amp; Avaliar</button>
+    </div>
+  </header>
+
+  <!-- BARRA DE FLUXO OPERACIONAL E POLÍTICA DO CD -->
+  <div class="policy-bar">
+    <div class="steps-flow">
+      <span class="step-chip active" id="step1Chip">1. Contagem Física na Doca</span>
+      <span>→</span>
+      <span class="step-chip" id="step2Chip">2. Cruzamento com DANFE</span>
+      <span>→</span>
+      <span class="step-chip" id="step3Chip">3. Decisão Fiscal / RNC</span>
+    </div>
+    <div class="cd-policy-tag" id="policyTag">
+      📜 Política CD: Shelf-life mínimo de 60 dias (validade ≥ 31/01/2027) | Avaria leve (&le;10%) = Ressalva | Vencido / SKU errado / Lacre violado = Recusa
+    </div>
+  </div>
+
+  <!-- ÁREA DE TRABALHO EM 3 COLUNAS -->
+  <main class="workspace">
+
+    <!-- COLUNA 1: DOCUMENTO FISCAL (DANFE SIMPLIFICADO) -->
+    <section class="panel danfe-panel">
+      <div class="panel-header danfe-header">
+        <div class="panel-title">🧾 Documento Fiscal (DANFE)</div>
+        <span id="danfeLockBadge" class="cond-pill cond-warn">🔒 Cego Ativo</span>
+      </div>
+      <div class="panel-body" id="danfeBody"></div>
+    </section>
+
+    <!-- COLUNA 2: ÁREA DE DOCA / INSPEÇÃO FÍSICA DOS PALETES -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🏗️ Área de Doca / Inspeção Física (<span id="palletCountBadge">0</span> paletes)</div>
+        <span style="font-size:11.5px; color:var(--text-muted); font-weight:600;">Clique em "Abrir Volume" para inspecionar</span>
+      </div>
+      <div class="panel-body">
+        <div class="dock-grid" id="dockGrid"></div>
+      </div>
+    </section>
+
+    <!-- COLUNA 3: APONTAMENTO DE DIVERGÊNCIAS E DECISÃO -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">✍️ Apontamento &amp; Decisão Operacional</div>
+        <button class="btn btn-sm btn-outline" id="btnReset">↺ Reiniciar</button>
+      </div>
+      <div class="panel-body" id="reportBody"></div>
+    </section>
+
+  </main>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- MODAL: POP DE RECEBIMENTO -->
+  <div class="modal-backdrop" id="popModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📋 Procedimento Operacional Padrão (POP-LOG-014) — Recebimento</h2>
+        <button class="modal-close" data-close="popModal">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <h3 style="font-size:14px; color:#0f172a; margin-bottom:4px;">1. Etapa da Conferência Cega</h3>
+          <p>O conferente deve contar fisicamente as caixas, verificar o fator de conversão da embalagem, ler a etiqueta física (SKU, Lote, Validade) e inspecionar o interior dos paletes <strong>antes</strong> de visualizar as quantidades faturadas na Nota Fiscal.</p>
+        </div>
+
+        <div>
+          <h3 style="font-size:14px; color:#0f172a; margin-bottom:4px;">2. Cálculo de Shelf-Life (Data Base: 02/12/2026)</h3>
+          <p>A política deste CD exige validade remanescente mínima conforme a carga (60 ou 90 dias a partir de <strong>02/12/2026</strong>):</p>
+          <ul style="padding-left:18px; margin-top:4px;">
+            <li><strong>Regra 60 dias:</strong> Data de validade deve ser igual ou posterior a <strong>31/01/2027</strong>.</li>
+            <li><strong>Regra 90 dias:</strong> Data de validade deve ser igual ou posterior a <strong>02/03/2027</strong>.</li>
+            <li>Qualquer item vencido ou abaixo do shelf-life mínimo deve ser <strong>Recusado na Doca</strong>.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 style="font-size:14px; color:#0f172a; margin-bottom:4px;">3. Matriz de Decisão Fiscal e Operacional</h3>
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th>Ocorrência Identificada</th>
+                <th>Decisão Correta</th>
+                <th>Procedimento Fiscal / Documental</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>100% de acordo com o DANFE e política de qualidade</td>
+                <td><strong style="color:var(--green);">Aceitar Totalmente</strong></td>
+                <td>Assinar canhoto do DANFE e liberar endereçamento no WMS.</td>
+              </tr>
+              <tr>
+                <td>Falta parcial de volumes ou avaria leve externa (&le; 10% do lote, sem violar produto)</td>
+                <td><strong style="color:var(--amber);">Aceitar com Ressalva</strong></td>
+                <td>Registrar ressalva detalhada no verso do DANFE/CT-e e abrir RNC para crédito/reposição.</td>
+              </tr>
+              <tr>
+                <td>Produto vencido / shelf-life curto, SKU trocado, erro de fator de conversão, sobra não faturada, lacre violado ou avaria grave</td>
+                <td><strong style="color:var(--red);">Recusar na Doca</strong></td>
+                <td>Não dar entrada no estoque. Registrar motivo da recusa no verso do DANFE para devolução imediata.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="popModal">Fechar POP</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RELATÓRIO FINAL DE AUDITORIA -->
+  <div class="modal-backdrop" id="auditModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📊 Relatório Final de Auditoria do Recebimento</h2>
+        <button class="modal-close" data-close="auditModal">&times;</button>
+      </div>
+      <div class="modal-body" id="auditModalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close="auditModal">Revisar Apontamentos</button>
+        <button class="btn btn-primary" id="btnNextScenario">Próxima Carga →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. CONSTANTES E UTILITÁRIOS DE DATA (DATA BASE: 02/12/2026)
+       ========================================================================== */
+    const BASE_DATE_STR = "02/12/2026";
+    const BASE_DATE = new Date(2026, 11, 2); // Mês 11 = Dezembro
+
+    function parseBRDate(str) {
+      const [d, m, y] = str.split("/").map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatBRDate(dateObj) {
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const y = dateObj.getFullYear();
+      return `${d}/${m}/${y}`;
+    }
+
+    function addDaysToBase(days) {
+      const d = new Date(BASE_DATE.getTime());
+      d.setDate(d.getDate() + days);
+      return formatBRDate(d);
+    }
+
+    function diffDaysFromBase(dateStr) {
+      const target = parseBRDate(dateStr);
+      return Math.round((target - BASE_DATE) / (1000 * 60 * 60 * 24));
+    }
+
+    function fmtBRL(val) {
+      return val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    /* ==========================================================================
+       2. CENÁRIOS PEDAGÓGICOS PRONTOS (4 CENÁRIOS PROGRESSIVOS)
+       ========================================================================== */
+    const SCENARIOS = [
+      {
+        title: "Cenário 1: Carga Conforme (Calibração)",
+        nfNumber: "000.482.910",
+        series: "1",
+        emissionDate: "01/12/2026",
+        supplier: "Indústria Alimentícia Vale Verde Ltda",
+        carrier: "TransRápido Sul Logística S/A",
+        minShelfLifeDays: 60,
+        items: [
+          {
+            id: "I1",
+            palletCode: "PLT-01",
+            nfSku: "ALM-104",
+            nfDesc: "Óleo de Soja Refinado 900ml",
+            nfUnitLabel: "CX c/ 20 un",
+            nfBoxes: 15,
+            nfFactor: 20,
+            unitPrice: 118.00,
+            nfLot: "L2611A",
+            nfExp: addDaysToBase(140),
+            // Realidade física na doca
+            physSku: "ALM-104",
+            physBoxes: 15,
+            physFactor: 20,
+            physLot: "L2611A",
+            physExp: addDaysToBase(140),
+            outerCondition: "ok", // ok | warn | bad
+            outerLabel: "Íntegra",
+            hiddenNote: "Palete strechado e lacrado de fábrica. Contagem e lote 100% íntegros no interior.",
+            hiddenIsProblem: false,
+            expectedIssue: "conforme",
+            expectedDecision: "accept",
+            explanation: "Todos os parâmetros físicos (15 CX × 20 un = 300 un), lote L2611A e validade (140 dias > 60 dias) conferem com o DANFE."
+          },
+          {
+            id: "I2",
+            palletCode: "PLT-02",
+            nfSku: "ALM-218",
+            nfDesc: "Café Torrado e Moído 500g",
+            nfUnitLabel: "FD c/ 10 un",
+            nfBoxes: 20,
+            nfFactor: 10,
+            unitPrice: 145.00,
+            nfLot: "CF882",
+            nfExp: addDaysToBase(110),
+            physSku: "ALM-218",
+            physBoxes: 20,
+            physFactor: 10,
+            physLot: "CF882",
+            physExp: addDaysToBase(110),
+            outerCondition: "ok",
+            outerLabel: "Íntegra",
+            hiddenNote: "Fardos secos, sem sinais de umidade ou violação. Validade uniforme até o lastro.",
+            hiddenIsProblem: false,
+            expectedIssue: "conforme",
+            expectedDecision: "accept",
+            explanation: "Fardos conferem em quantidade (20 FD × 10 un = 200 un), lote CF882 e shelf-life dentro da política."
+          },
+          {
+            id: "I3",
+            palletCode: "PLT-03",
+            nfSku: "HIG-305",
+            nfDesc: "Detergente Líquido Neutro 500ml",
+            nfUnitLabel: "CX c/ 24 un",
+            nfBoxes: 12,
+            nfFactor: 24,
+            unitPrice: 54.00,
+            nfLot: "DT409",
+            nfExp: addDaysToBase(240),
+            physSku: "HIG-305",
+            physBoxes: 12,
+            physFactor: 24,
+            physLot: "DT409",
+            physExp: addDaysToBase(240),
+            outerCondition: "ok",
+            outerLabel: "Íntegra",
+            hiddenNote: "Caixas alinhadas sem vazamento ou amassamento.",
+            hiddenIsProblem: false,
+            expectedIssue: "conforme",
+            expectedDecision: "accept",
+            explanation: "Carga conforme (12 CX × 24 un = 288 un). Liberação imediata para armazenagem."
+          }
+        ]
+      },
+      {
+        title: "Cenário 2: Divergência de Qtd, SKU e Fator",
+        nfNumber: "000.483.105",
+        series: "1",
+        emissionDate: "01/12/2026",
+        supplier: "Distribuidora SulBrasil Suprimentos",
+        carrier: "Expresso Rodoviário Meridional",
+        minShelfLifeDays: 60,
+        items: [
+          {
+            id: "I1",
+            palletCode: "PLT-01",
+            nfSku: "BEV-501",
+            nfDesc: "Suco Integral Uva 1L",
+            nfUnitLabel: "CX c/ 12 un",
+            nfBoxes: 20,
+            nfFactor: 12,
+            unitPrice: 84.00,
+            nfLot: "SU901",
+            nfExp: addDaysToBase(130),
+            physSku: "BEV-501",
+            physBoxes: 18,
+            physFactor: 12,
+            physLot: "SU901",
+            physExp: addDaysToBase(130),
+            outerCondition: "ok",
+            outerLabel: "Íntegra",
+            hiddenNote: "Ao desmontar o lastro traseiro do palete, constatou-se um vão vazio equivalente a 2 caixas faltantes (total real: 18 CX).",
+            hiddenIsProblem: true,
+            expectedIssue: "falta",
+            expectedDecision: "reserve",
+            explanation: "Falta física de 2 caixas (24 un). Como os 18 volumes presentes estão íntegros, o procedimento padrão é Aceitar com Ressalva no verso do DANFE/CT-e."
+          },
+          {
+            id: "I2",
+            palletCode: "PLT-02",
+            nfSku: "LIM-410",
+            nfDesc: "Sabão em Pó Multiação 1kg",
+            nfUnitLabel: "CX c/ 10 un",
+            nfBoxes: 15,
+            nfFactor: 10,
+            unitPrice: 110.00,
+            nfLot: "SB220",
+            nfExp: addDaysToBase(210),
+            physSku: "LIM-410",
+            physBoxes: 15,
+            physFactor: 6,
+            physLot: "SB220",
+            physExp: addDaysToBase(210),
+            outerCondition: "ok",
+            outerLabel: "Íntegra",
+            hiddenNote: "Apesar de haver 15 caixas, a embalagem é a nova versão reduzida contendo apenas 6 unidades por caixa (90 un contra 150 un faturadas)!",
+            hiddenIsProblem: true,
+            expectedIssue: "fator",
+            expectedDecision: "refuse",
+            explanation: "Erro de fator de conversão: faturado CX c/ 10 un (150 un), mas entregue CX c/ 6 un (90 un). Gera divergência fiscal grave no cadastro/estoque — Recusar na Doca."
+          },
+          {
+            id: "I3",
+            palletCode: "PLT-03",
+            nfSku: "HIG-612",
+            nfDesc: "Papel Higiênico Folha Dupla 12un",
+            nfUnitLabel: "FD c/ 4 pct",
+            nfBoxes: 25,
+            nfFactor: 4,
+            unitPrice: 68.00,
+            nfLot: "PH774",
+            nfExp: addDaysToBase(365),
+            physSku: "HIG-619",
+            physBoxes: 25,
+            physFactor: 4,
+            physLot: "PH774",
+            physExp: addDaysToBase(365),
+            outerCondition: "ok",
+            outerLabel: "Íntegra",
+            hiddenNote: "A embalagem é idêntica na cor, mas o código de barras e a etiqueta identificam SKU HIG-619 (Folha Simples) em vez de HIG-612 (Folha Dupla).",
+            hiddenIsProblem: true,
+            expectedIssue: "sku",
+            expectedDecision: "refuse",
+            explanation: "SKU Trocado (HIG-619 entregue no lugar de HIG-612). Nunca se dá entrada física em código diferente da NF — Recusar na Doca."
+          }
+        ]
+      },
+      {
+        title: "Cenário 3: Risco Sanitário / Lote Vencido",
+        nfNumber: "000.483.442",
+        series: "1",
+        emissionDate: "02/12/2026",
+        supplier: "Laticínios & Frios Serra Alta S/A",
+        carrier: "FrioLog Transportes Refrigerados",
+        minShelfLifeDays: 60,
+        items: [
+          {
+            id: "I1",
+            palletCode: "PLT-01",
+            nfSku: "LAT-102",
+            nfDesc: "Leite UHT Integral 1L",
+            nfUnitLabel: "CX c/ 12 un",
+            nfBoxes: 30,
+            nfFactor: 12,
+            unitPrice: 58.00,
+            nfLot: "LT501",
+            nfExp: addDaysToBase(95),
+            physSku: "LAT-102",
+            physBoxes: 30,
+            physFactor: 12,
+            physLot: "LT410",
+            physExp: addDaysToBase(-8),
+            outerCondition: "ok",
+            outerLabel: "Íntegra",
+            hiddenNote: "ALERTA SANITÁRIO: As caixas da frente são do lote LT501, mas as 12 caixas do fundo do palete pertencem ao lote LT410, VENCIDO há 8 dias (" + addDaysToBase(-8) + ")!",
+            hiddenIsProblem: true,
+            expectedIssue: "validade",
+            expectedDecision: "refuse",
+            explanation: "Produto vencido misturado no fundo do palete (Lote LT410 vencido em " + addDaysToBase(-8) + "). Risco sanitário grave — Recusa obrigatória."
+          },
+          {
+            id: "I2",
+            palletCode: "PLT-02",
+            nfSku: "LAT-209",
+            nfDesc: "Iogurte Natural Bandeja 540g",
+            nfUnitLabel: "CX c/ 8 un",
+            nfBoxes: 18,
+            nfFactor: 8,
+            unitPrice: 64.00,
+            nfLot: "IG302",
+            nfExp: addDaysToBase(75),
+            physSku: "LAT-209",
+            physBoxes: 18,
+            physFactor: 8,
+            physLot: "IG299",
+            physExp: addDaysToBase(22),
+            outerCondition: "ok",
+            outerLabel: "Íntegra",
+            hiddenNote: "A validade impressa nas bandejas vence em 22 dias (" + addDaysToBase(22) + "), violando a política de shelf-life mínimo de 60 dias do CD!",
+            hiddenIsProblem: true,
+            expectedIssue: "validade",
+            expectedDecision: "refuse",
+            explanation: "Shelf-life insuficiente: vence em 22 dias, abaixo do mínimo exigido de 60 dias (data mínima: " + addDaysToBase(60) + "). Recusar na Doca."
+          },
+          {
+            id: "I3",
+            palletCode: "PLT-03",
+            nfSku: "LAT-315",
+            nfDesc: "Queijo Muçarela Peça 4kg",
+            nfUnitLabel: "CX c/ 4 un",
+            nfBoxes: 10,
+            nfFactor: 4,
+            unitPrice: 520.00,
+            nfLot: "QM880",
+            nfExp: addDaysToBase(90),
+            physSku: "LAT-315",
+            physBoxes: 10,
+            physFactor: 4,
+            physLot: "QM880",
+            physExp: addDaysToBase(90),
+            outerCondition: "ok",
+            outerLabel: "Íntegra",
+            hiddenNote: "Temperatura verificada em +3,5°C. Lote QM880 com 90 dias de validade remanescente.",
+            hiddenIsProblem: false,
+            expectedIssue: "conforme",
+            expectedDecision: "accept",
+            explanation: "Item 100% conforme em quantidade, lote e prazo de validade (90 dias ≥ 60 dias). Deve ser aceito normalmente."
+          }
+        ]
+      },
+      {
+        title: "Cenário 4: Carga Crítica Mista & Lacre Violado",
+        nfNumber: "000.484.019",
+        series: "1",
+        emissionDate: "02/12/2026",
+        supplier: "TechParts & Eletrônicos Brasil Ltda",
+        carrier: "CargoSafe Express",
+        minShelfLifeDays: 90,
+        items: [
+          {
+            id: "I1",
+            palletCode: "PLT-01",
+            nfSku: "ELC-901",
+            nfDesc: "Roteador Dual Band Wi-Fi 6",
+            nfUnitLabel: "CX c/ 10 un",
+            nfBoxes: 12,
+            nfFactor: 10,
+            unitPrice: 1450.00,
+            nfLot: "RT2611",
+            nfExp: addDaysToBase(365),
+            physSku: "ELC-901",
+            physBoxes: 12,
+            physFactor: 10,
+            physLot: "RT2611",
+            physExp: addDaysToBase(365),
+            outerCondition: "bad",
+            outerLabel: "Lacre Rompido",
+            hiddenNote: "VIOLAÇÃO DE SEGURANÇA: O lacre de segurança da caixa master nº 04 e nº 07 está rompido e refeito com fita adesiva comum.",
+            hiddenIsProblem: true,
+            expectedIssue: "avaria",
+            expectedDecision: "refuse",
+            explanation: "Lacre de segurança violado em carga de alto valor agregado. Risco de furto/substituição interna — Recusar na Doca imediatamente."
+          },
+          {
+            id: "I2",
+            palletCode: "PLT-02",
+            nfSku: "ELC-450",
+            nfDesc: "Cabo de Rede Cat6 Caixa 305m",
+            nfUnitLabel: "CX c/ 1 un",
+            nfBoxes: 20,
+            nfFactor: 1,
+            unitPrice: 410.00,
+            nfLot: "CB912",
+            nfExp: addDaysToBase(500),
+            physSku: "ELC-450",
+            physBoxes: 20,
+            physFactor: 1,
+            physLot: "CB912",
+            physExp: addDaysToBase(500),
+            outerCondition: "warn",
+            outerLabel: "Amassada (1 CX)",
+            hiddenNote: "Apenas 1 caixa externa apresenta amassamento leve no canto (5% do lote), porém o carretel interno está intacto.",
+            hiddenIsProblem: true,
+            expectedIssue: "avaria",
+            expectedDecision: "reserve",
+            explanation: "Avaria externa leve e parcial (1 de 20 caixas = 5%, dentro da tolerância de 10% do CD). O correto é Aceitar com Ressalva no canhoto/RNC."
+          },
+          {
+            id: "I3",
+            palletCode: "PLT-03",
+            nfSku: "ELC-710",
+            nfDesc: "Bateria Selada Nobreak 12V 7Ah",
+            nfUnitLabel: "CX c/ 6 un",
+            nfBoxes: 10,
+            nfFactor: 6,
+            unitPrice: 390.00,
+            nfLot: "BT330",
+            nfExp: addDaysToBase(180),
+            physSku: "ELC-710",
+            physBoxes: 11,
+            physFactor: 6,
+            physLot: "BT330",
+            physExp: addDaysToBase(180),
+            outerCondition: "ok",
+            outerLabel: "Íntegra",
+            hiddenNote: "Foram contadas 11 caixas físicas (66 baterias), enquanto a NF faturou apenas 10 caixas (60 baterias). Sobra de 1 caixa sem cobertura fiscal!",
+            hiddenIsProblem: true,
+            expectedIssue: "sobra",
+            expectedDecision: "refuse",
+            explanation: "Sobra física não faturada (11 CX recebidas vs. 10 CX na NF). Mercadoria sem nota fiscal não pode entrar no CD (risco fiscal) — Recusar."
+          }
+        ]
+      }
+    ];
+
+    /* ==========================================================================
+       3. ESTADO GLOBAL DA APLICAÇÃO
+       ========================================================================== */
+    const state = {
+      scenarioIndex: 0,
+      currentScenario: null,
+      mode: "blind",           // 'blind' | 'side'
+      danfeRevealed: false,    // Liberado após contagem cega ou no modo lado a lado
+      selectedItemId: null,
+      inspectedItems: {},      // { itemId: true }
+      userReports: {}          // { itemId: { boxes, factor, issue, decision, reason, notes } }
+    };
+
+    /* ==========================================================================
+       4. CARREGAMENTO DE CENÁRIOS E GERADOR ALEATÓRIO
+       ========================================================================== */
+    function loadScenario(scObj) {
+      state.currentScenario = JSON.parse(JSON.stringify(scObj));
+      state.danfeRevealed = (state.mode === "side");
+      state.selectedItemId = state.currentScenario.items[0].id;
+      state.inspectedItems = {};
+      state.userReports = {};
+
+      for (const item of state.currentScenario.items) {
+        state.userReports[item.id] = {
+          boxes: "",
+          factor: item.physFactor, // Valor inicial sugerido pela leitura da embalagem
+          issue: "",
+          decision: "",
+          reason: "",
+          notes: ""
+        };
+      }
+      renderAll();
+    }
+
+    function generateRandomScenario() {
+      const catalog = [
+        { sku: "ALM-112", desc: "Arroz Branco Tipo 1 5kg", unit: "FD c/ 6 un", factor: 6, price: 162.00 },
+        { sku: "ALM-309", desc: "Azeite Extra Virgem 500ml", unit: "CX c/ 12 un", factor: 12, price: 384.00 },
+        { sku: "BEV-204", desc: "Refrigerante Cola 2L", unit: "FD c/ 6 un", factor: 6, price: 48.00 },
+        { sku: "HIG-415", desc: "Sabonete Líquido 250ml", unit: "CX c/ 12 un", factor: 12, price: 96.00 },
+        { sku: "LIM-520", desc: "Água Sanitária 2L", unit: "CX c/ 6 un", factor: 6, price: 39.00 },
+        { sku: "ELC-330", desc: "Lâmpada LED Bulbo 9W", unit: "CX c/ 20 un", factor: 20, price: 130.00 }
+      ];
+
+      const suppliers = [
+        "Atacadista Nacional Distribuição S/A",
+        "Indústria & Comércio Aurora Ltda",
+        "Suprimentos Mercosul Logística"
+      ];
+      const carriers = ["TransLog Brasil", "Rodoviário Sul Express", "CargoMax Entregas"];
+      const minShelf = Math.random() < 0.5 ? 60 : 90;
+
+      // Embaralha e pega 3 ou 4 itens
+      const shuffled = [...catalog].sort(() => Math.random() - 0.5).slice(0, 3 + Math.floor(Math.random() * 2));
+      const issueTypes = ["conforme", "falta", "sobra", "fator", "sku", "validade", "avaria"];
+
+      const items = shuffled.map((prod, idx) => {
+        const nfBoxes = 10 + Math.floor(Math.random() * 16);
+        const nfLot = `L${260 + idx}${String.fromCharCode(65 + idx)}`;
+        const nfExp = addDaysToBase(minShelf + 40 + idx * 25);
+
+        // Garante que pelo menos 1 item tenha divergência e 1 seja conforme
+        let issue = issueTypes[Math.floor(Math.random() * issueTypes.length)];
+        if (idx === 0) issue = "conforme";
+        if (idx === 1 && issue === "conforme") issue = "falta";
+
+        let physSku = prod.sku;
+        let physBoxes = nfBoxes;
+        let physFactor = prod.factor;
+        let physExp = nfExp;
+        let outerCondition = "ok";
+        let outerLabel = "Íntegra";
+        let hiddenNote = "Volume íntegro, contagem e etiqueta conferem com a embalagem externa.";
+        let hiddenIsProblem = issue !== "conforme";
+        let expectedDecision = "accept";
+        let explanation = "Item conforme em quantidade, fator, lote e validade.";
+
+        if (issue === "falta") {
+          const missing = 1 + Math.floor(Math.random() * 2);
+          physBoxes = nfBoxes - missing;
+          hiddenNote = `Faltam ${missing} volume(s) na camada inferior do palete (${physBoxes} de ${nfBoxes}).`;
+          expectedDecision = "reserve";
+          explanation = `Falta parcial de ${missing} volume(s). Volumes presentes íntegros -> Aceitar com Ressalva.`;
+        } else if (issue === "sobra") {
+          physBoxes = nfBoxes + 2;
+          hiddenNote = `Foram contados ${physBoxes} volumes (sobra de 2 volumes sem cobertura na NF).`;
+          expectedDecision = "refuse";
+          explanation = "Sobra física sem cobertura fiscal na NF -> Recusar na Doca.";
+        } else if (issue === "fator") {
+          physFactor = Math.max(2, prod.factor - 4);
+          hiddenNote = `Embalagem interna contém apenas ${physFactor} un por volume (faturado ${prod.factor} un).`;
+          expectedDecision = "refuse";
+          explanation = `Erro de fator de conversão (${physFactor} un vs ${prod.factor} un) -> Recusar na Doca.`;
+        } else if (issue === "sku") {
+          physSku = prod.sku.slice(0, -1) + "9";
+          hiddenNote = `Etiqueta interna aponta código ${physSku} (variação diferente do pedido ${prod.sku}).`;
+          expectedDecision = "refuse";
+          explanation = `SKU trocado (${physSku} vs ${prod.sku}) -> Recusar na Doca.`;
+        } else if (issue === "validade") {
+          physExp = addDaysToBase(15);
+          hiddenNote = `Validade física vence em 15 dias (${physExp}), abaixo do mínimo de ${minShelf} dias exigido pelo CD.`;
+          expectedDecision = "refuse";
+          explanation = `Shelf-life insuficiente (${physExp} < ${minShelf} dias) -> Recusar na Doca.`;
+        } else if (issue === "avaria") {
+          if (Math.random() < 0.5) {
+            outerCondition = "warn";
+            outerLabel = "Amassada (Leve)";
+            hiddenNote = "1 caixa externa amassada no canto (<10% do lote), produto interno sem dano.";
+            expectedDecision = "reserve";
+            explanation = "Avaria externa leve e parcial -> Aceitar com Ressalva no canhoto/RNC.";
+          } else {
+            outerCondition = "bad";
+            outerLabel = "Lacre Rompido";
+            hiddenNote = "Lacre de segurança violado em 2 caixas do topo do palete.";
+            expectedDecision = "refuse";
+            explanation = "Lacre violado -> Recusar na Doca por risco de integridade.";
+          }
+        }
+
+        return {
+          id: `I${idx + 1}`,
+          palletCode: `PLT-0${idx + 1}`,
+          nfSku: prod.sku,
+          nfDesc: prod.desc,
+          nfUnitLabel: prod.unit,
+          nfBoxes,
+          nfFactor: prod.factor,
+          unitPrice: prod.price,
+          nfLot,
+          nfExp,
+          physSku,
+          physBoxes,
+          physFactor,
+          physLot: nfLot,
+          physExp,
+          outerCondition,
+          outerLabel,
+          hiddenNote,
+          hiddenIsProblem,
+          expectedIssue: issue,
+          expectedDecision,
+          explanation
+        };
+      });
+
+      const nfNum = `000.${485 + Math.floor(Math.random() * 99)}.${100 + Math.floor(Math.random() * 899)}`;
+      loadScenario({
+        title: "Carga Aleatória Gerada",
+        nfNumber: nfNum,
+        series: "1",
+        emissionDate: BASE_DATE_STR,
+        supplier: suppliers[Math.floor(Math.random() * suppliers.length)],
+        carrier: carriers[Math.floor(Math.random() * carriers.length)],
+        minShelfLifeDays: minShelf,
+        items
+      });
+      showToast(`🎲 Nova carga aleatória gerada (NF ${nfNum})!`);
+    }
+
+    /* ==========================================================================
+       5. INTERAÇÕES DO CONFERENTE
+       ========================================================================== */
+    function unlockDanfeFromBlind() {
+      const items = state.currentScenario.items;
+      const missingCount = items.some(it => state.userReports[it.id].boxes === "" || state.userReports[it.id].boxes === null);
+      if (missingCount) {
+        showToast("⚠️ Preencha a quantidade física de caixas de todos os itens antes de liberar o DANFE!");
+        return;
+      }
+      state.danfeRevealed = true;
+      renderAll();
+      showToast("🔓 Contagem cega encerrada! DANFE liberado para cruzamento.");
+    }
+
+    function toggleInspectVolume(itemId) {
+      state.selectedItemId = itemId;
+      state.inspectedItems[itemId] = true;
+      renderAll();
+    }
+
+    function adjustBoxes(itemId, delta) {
+      state.selectedItemId = itemId;
+      const rep = state.userReports[itemId];
+      const cur = rep.boxes === "" ? 0 : Number(rep.boxes);
+      rep.boxes = Math.max(0, cur + delta);
+      renderAll();
+    }
+
+    function updateReportField(itemId, field, value) {
+      state.selectedItemId = itemId;
+      state.userReports[itemId][field] = value;
+      renderAll();
+    }
+
+    function setDecision(itemId, decision) {
+      state.selectedItemId = itemId;
+      state.userReports[itemId].decision = decision;
+      if (decision === "accept") {
+        state.userReports[itemId].reason = "";
+      }
+      renderAll();
+    }
+
+    /* ==========================================================================
+       6. RENDERIZAÇÃO DOS 3 PAINÉIS
+       ========================================================================== */
+    function renderAll() {
+      updatePolicyAndFlowBar();
+      renderDanfePanel();
+      renderDockPanel();
+      renderReportPanel();
+    }
+
+    function updatePolicyAndFlowBar() {
+      const sc = state.currentScenario;
+      const minDate = addDaysToBase(sc.minShelfLifeDays);
+      document.getElementById("policyTag").textContent =
+        `📜 Política CD: Shelf-life mínimo de ${sc.minShelfLifeDays} dias (validade ≥ ${minDate}) | Avaria leve (≤10%) = Ressalva | Vencido / SKU errado / Lacre violado = Recusa`;
+
+      const items = sc.items;
+      const allCounted = items.every(it => state.userReports[it.id].boxes !== "");
+      const allDecided = items.every(it => state.userReports[it.id].decision !== "");
+
+      const s1 = document.getElementById("step1Chip");
+      const s2 = document.getElementById("step2Chip");
+      const s3 = document.getElementById("step3Chip");
+
+      s1.className = `step-chip ${allCounted ? "done" : "active"}`;
+      s2.className = `step-chip ${state.danfeRevealed ? (allDecided ? "done" : "active") : ""}`;
+      s3.className = `step-chip ${allDecided ? "active" : ""}`;
+    }
+
+    function renderDanfePanel() {
+      const sc = state.currentScenario;
+      const isBlindLocked = (state.mode === "blind" && !state.danfeRevealed);
+      const badge = document.getElementById("danfeLockBadge");
+      badge.textContent = isBlindLocked ? "🔒 Cego Ativo" : "🔓 DANFE Liberado";
+      badge.className = `cond-pill ${isBlindLocked ? "cond-warn" : "cond-ok"}`;
+
+      const totalNfValue = sc.items.reduce((acc, it) => acc + it.nfBoxes * it.unitPrice, 0);
+
+      let html = "";
+      if (isBlindLocked) {
+        html += `
+          <div class="blind-banner">
+            <strong>🔒 Modo Conferência Cega Real Ativo</strong>
+            <p>Para evitar viés na contagem, as quantidades faturadas, fatores de conversão, lotes e validades da NF estão ocultos. Conte os paletes na doca primeiro!</p>
+            <button class="btn btn-warning btn-sm" onclick="unlockDanfeFromBlind()">🔓 Encerrar Contagem Cega e Liberar DANFE</button>
+          </div>
+        `;
+      }
+
+      html += `
+        <div class="danfe-doc">
+          <div class="danfe-top-grid">
+            <div class="danfe-title-box">
+              <strong>DANFE SIMPLIFICADO</strong>
+              <span>Documento Auxiliar da NF-e • Série ${sc.series}</span>
+            </div>
+            <div style="text-align:right;">
+              <div style="font-family:var(--font-mono); font-weight:800; font-size:13px;">Nº ${sc.nfNumber}</div>
+              <div style="font-size:10.5px; color:var(--text-muted);">Emissão: ${sc.emissionDate}</div>
+            </div>
+          </div>
+
+          <!-- Código de Barras SVG Decorativo -->
+          <svg width="100%" height="26" viewBox="0 0 320 26" style="margin-bottom:8px; background:#fff;">
+            <g fill="#0f172a">
+              <rect x="4" y="2" width="3" height="22"/><rect x="10" y="2" width="1" height="22"/><rect x="14" y="2" width="4" height="22"/>
+              <rect x="22" y="2" width="2" height="22"/><rect x="27" y="2" width="1" height="22"/><rect x="32" y="2" width="5" height="22"/>
+              <rect x="41" y="2" width="2" height="22"/><rect x="46" y="2" width="3" height="22"/><rect x="53" y="2" width="1" height="22"/>
+              <rect x="58" y="2" width="4" height="22"/><rect x="66" y="2" width="2" height="22"/><rect x="72" y="2" width="3" height="22"/>
+              <rect x="79" y="2" width="1" height="22"/><rect x="84" y="2" width="4" height="22"/><rect x="92" y="2" width="2" height="22"/>
+              <rect x="98" y="2" width="5" height="22"/><rect x="107" y="2" width="1" height="22"/><rect x="112" y="2" width="3" height="22"/>
+              <rect x="119" y="2" width="2" height="22"/><rect x="125" y="2" width="4" height="22"/><rect x="133" y="2" width="1" height="22"/>
+              <rect x="138" y="2" width="3" height="22"/><rect x="145" y="2" width="2" height="22"/><rect x="151" y="2" width="5" height="22"/>
+              <rect x="160" y="2" width="1" height="22"/><rect x="165" y="2" width="4" height="22"/><rect x="173" y="2" width="2" height="22"/>
+              <rect x="179" y="2" width="3" height="22"/><rect x="186" y="2" width="1" height="22"/><rect x="191" y="2" width="4" height="22"/>
+              <rect x="199" y="2" width="2" height="22"/><rect x="205" y="2" width="5" height="22"/><rect x="214" y="2" width="1" height="22"/>
+              <rect x="219" y="2" width="3" height="22"/><rect x="226" y="2" width="2" height="22"/><rect x="232" y="2" width="4" height="22"/>
+              <rect x="240" y="2" width="1" height="22"/><rect x="245" y="2" width="3" height="22"/><rect x="252" y="2" width="2" height="22"/>
+              <rect x="258" y="2" width="5" height="22"/><rect x="267" y="2" width="1" height="22"/><rect x="272" y="2" width="4" height="22"/>
+              <rect x="280" y="2" width="2" height="22"/><rect x="286" y="2" width="3" height="22"/><rect x="293" y="2" width="1" height="22"/>
+              <rect x="298" y="2" width="4" height="22"/><rect x="306" y="2" width="2" height="22"/><rect x="312" y="2" width="4" height="22"/>
+            </g>
+          </svg>
+
+          <div class="danfe-meta-grid">
+            <div class="danfe-field" style="grid-column: 1 / -1;">
+              <label>Fornecedor / Emitente</label>
+              <span>${sc.supplier}</span>
+            </div>
+            <div class="danfe-field" style="grid-column: 1 / -1;">
+              <label>Transportadora</label>
+              <span>${sc.carrier}</span>
+            </div>
+            <div class="danfe-field">
+              <label>Data Recebimento</label>
+              <span>${BASE_DATE_STR}</span>
+            </div>
+            <div class="danfe-field">
+              <label>Valor Total NF</label>
+              <span>${isBlindLocked ? '<span class="masked-val">R$ ***</span>' : fmtBRL(totalNfValue)}</span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Itens da NF
+      for (const it of sc.items) {
+        const totalUnits = it.nfBoxes * it.nfFactor;
+        html += `
+          <div class="danfe-item-card">
+            <div class="danfe-item-head">
+              <span class="sku-code">${it.nfSku}</span>
+              <span style="font-size:11px; color:var(--text-muted); font-weight:700;">Valor Unit.: ${fmtBRL(it.unitPrice)}</span>
+            </div>
+            <div class="danfe-item-desc">${it.nfDesc}</div>
+            <div class="danfe-item-grid">
+              <div>Embalagem: ${isBlindLocked ? '<span class="masked-val">🔒 ***</span>' : `<strong>${it.nfUnitLabel}</strong>`}</div>
+              <div>Qtd NF: ${isBlindLocked ? '<span class="masked-val">🔒 ***</span>' : `<strong>${it.nfBoxes} vol (${totalUnits} un)</strong>`}</div>
+              <div>Lote Fiscal: ${isBlindLocked ? '<span class="masked-val">🔒 ***</span>' : `<strong>${it.nfLot}</strong>`}</div>
+              <div>Validade NF: ${isBlindLocked ? '<span class="masked-val">🔒 ***</span>' : `<strong>${it.nfExp}</strong>`}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      document.getElementById("danfeBody").innerHTML = html;
+    }
+
+    function getPalletSvg(condition) {
+      const boxFill = condition === "ok" ? "#d97706" : condition === "warn" ? "#eab308" : "#dc2626";
+      const boxStroke = condition === "ok" ? "#92400e" : condition === "warn" ? "#854d0e" : "#7f1d1d";
+      const extraMark = condition === "warn"
+        ? `<path d="M18 14 L24 22 L17 28" stroke="#7f1d1d" stroke-width="2.5" fill="none"/>`
+        : condition === "bad"
+        ? `<line x1="12" y1="10" x2="48" y2="34" stroke="#ffffff" stroke-width="3"/><line x1="48" y1="10" x2="12" y2="34" stroke="#ffffff" stroke-width="3"/>`
+        : ``;
+
+      return `
+        <svg width="64" height="54" viewBox="0 0 64 54" style="flex-shrink:0;">
+          <!-- Caixas empilhadas -->
+          <rect x="8" y="8" width="22" height="16" rx="2" fill="${boxFill}" stroke="${boxStroke}" stroke-width="1.5"/>
+          <rect x="32" y="8" width="22" height="16" rx="2" fill="${boxFill}" stroke="${boxStroke}" stroke-width="1.5"/>
+          <rect x="8" y="25" width="22" height="16" rx="2" fill="${boxFill}" stroke="${boxStroke}" stroke-width="1.5"/>
+          <rect x="32" y="25" width="22" height="16" rx="2" fill="${boxFill}" stroke="${boxStroke}" stroke-width="1.5"/>
+          ${extraMark}
+          <!-- Base do Palete PBR -->
+          <rect x="4" y="42" width="56" height="4" rx="1" fill="#78350f"/>
+          <rect x="6" y="46" width="8" height="5" fill="#451a03"/>
+          <rect x="28" y="46" width="8" height="5" fill="#451a03"/>
+          <rect x="50" y="46" width="8" height="5" fill="#451a03"/>
+        </svg>
+      `;
+    }
+
+    function renderDockPanel() {
+      const sc = state.currentScenario;
+      document.getElementById("palletCountBadge").textContent = sc.items.length;
+      const grid = document.getElementById("dockGrid");
+
+      grid.innerHTML = sc.items.map(it => {
+        const rep = state.userReports[it.id];
+        const isInspected = !!state.inspectedItems[it.id];
+        const condClass = it.outerCondition === "ok" ? "cond-ok" : it.outerCondition === "warn" ? "cond-warn" : "cond-bad";
+        const boxesDisplay = rep.boxes === "" ? 0 : Number(rep.boxes);
+
+        return `
+          <div class="pallet-card ${state.selectedItemId === it.id ? "selected" : ""}" onclick="state.selectedItemId='${it.id}'">
+            <div class="pallet-top">
+              <span class="pallet-badge">📦 ${it.palletCode}</span>
+              <span class="cond-pill ${condClass}">Emb.: ${it.outerLabel}</span>
+            </div>
+
+            <div style="font-weight:700; font-size:12.5px; color:var(--text-main);">${it.nfDesc}</div>
+
+            <div class="pallet-visual-box">
+              ${getPalletSvg(it.outerCondition)}
+              <div class="physical-label">
+                <div><strong>SKU Caixa:</strong> <span style="font-family:var(--font-mono);">${it.physSku}</span></div>
+                <div><strong>Emb. Física:</strong> ${it.physFactor} un/vol</div>
+                <div><strong>Lote Caixa:</strong> ${it.physLot}</div>
+                <div><strong>Validade:</strong> ${it.physExp}</div>
+              </div>
+            </div>
+
+            <div class="quick-counter">
+              <span style="font-weight:700;">Volumes Contados:</span>
+              <div class="counter-btns">
+                <button class="cnt-btn" onclick="event.stopPropagation(); adjustBoxes('${it.id}', -1)">−</button>
+                <strong style="min-width:26px; text-align:center; font-size:14px;">${boxesDisplay}</strong>
+                <button class="cnt-btn" onclick="event.stopPropagation(); adjustBoxes('${it.id}', 1)">+</button>
+              </div>
+            </div>
+
+            ${isInspected ? `
+              <div class="hidden-reveal-box ${it.hiddenIsProblem ? "" : "clean"}">
+                <strong>🔎 Resultado da Inspeção Interna:</strong><br/>
+                ${it.hiddenNote}
+              </div>
+            ` : `
+              <button class="btn btn-dark btn-sm" style="width:100%; justify-content:center;" onclick="event.stopPropagation(); toggleInspectVolume('${it.id}')">
+                🔍 Abrir Volume / Inspecionar Fundo do Palete
+              </button>
+            `}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderReportPanel() {
+      const sc = state.currentScenario;
+      const body = document.getElementById("reportBody");
+
+      body.innerHTML = sc.items.map(it => {
+        const rep = state.userReports[it.id];
+        const boxesNum = rep.boxes === "" ? 0 : Number(rep.boxes);
+        const factorNum = Number(rep.factor) || 0;
+        const totalUnits = boxesNum * factorNum;
+
+        const decClass =
+          rep.decision === "accept" ? "dec-accept" :
+          rep.decision === "reserve" ? "dec-reserve" :
+          rep.decision === "refuse" ? "dec-refuse" : "";
+
+        const showReason = (rep.decision === "reserve" || rep.decision === "refuse");
+
+        return `
+          <div class="report-card ${decClass}">
+            <div class="report-header">
+              <div>
+                <span class="sku-code">${it.palletCode}</span>
+                <strong style="font-size:12.5px; margin-left:4px;">${it.nfDesc}</strong>
+              </div>
+            </div>
+
+            <div class="report-grid">
+              <div class="form-group">
+                <label>Qtd Volumes</label>
+                <input type="number" min="0" class="form-input" placeholder="0"
+                       value="${rep.boxes}"
+                       oninput="updateReportField('${it.id}', 'boxes', this.value)" />
+              </div>
+              <div class="form-group">
+                <label>Fator (un/vol)</label>
+                <input type="number" min="1" class="form-input"
+                       value="${rep.factor}"
+                       oninput="updateReportField('${it.id}', 'factor', this.value)" />
+              </div>
+              <div class="form-group">
+                <label>Total Apurado</label>
+                <div class="total-units-pill">${totalUnits} un</div>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom:6px;">
+              <label>Diagnóstico / Status da Inspeção</label>
+              <select class="form-select" onchange="updateReportField('${it.id}', 'issue', this.value)">
+                <option value="" ${rep.issue === "" ? "selected" : ""}>-- Selecione o diagnóstico --</option>
+                <option value="conforme" ${rep.issue === "conforme" ? "selected" : ""}>✅ Conforme (Sem divergências)</option>
+                <option value="falta" ${rep.issue === "falta" ? "selected" : ""}>📉 Falta de Volumes</option>
+                <option value="sobra" ${rep.issue === "sobra" ? "selected" : ""}>📈 Sobra Não Faturada</option>
+                <option value="fator" ${rep.issue === "fator" ? "selected" : ""}>🔄 Erro de Fator de Conversão</option>
+                <option value="sku" ${rep.issue === "sku" ? "selected" : ""}>🏷️ Código / SKU Trocado</option>
+                <option value="validade" ${rep.issue === "validade" ? "selected" : ""}>⏳ Validade Vencida / Shelf-Life Curto</option>
+                <option value="avaria" ${rep.issue === "avaria" ? "selected" : ""}>📦 Embalagem Avariada / Lacre Violado</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Decisão Operacional e Fiscal</label>
+              <div class="decision-group">
+                <button type="button" class="dec-btn ${rep.decision === "accept" ? "active-accept" : ""}" onclick="setDecision('${it.id}', 'accept')">✓ Aceitar</button>
+                <button type="button" class="dec-btn ${rep.decision === "reserve" ? "active-reserve" : ""}" onclick="setDecision('${it.id}', 'reserve')">⚠ Ressalva</button>
+                <button type="button" class="dec-btn ${rep.decision === "refuse" ? "active-refuse" : ""}" onclick="setDecision('${it.id}', 'refuse')">✕ Recusar</button>
+              </div>
+            </div>
+
+            ${showReason ? `
+              <div class="reason-box ${rep.decision === "refuse" ? "refuse-mode" : ""}">
+                <label style="display:block; font-size:10px; font-weight:800; margin-bottom:3px;">
+                  ${rep.decision === "reserve" ? "Motivo da Ressalva (Canhoto / RNC):" : "Motivo da Recusa no Verso do DANFE:"}
+                </label>
+                <select class="form-select" onchange="updateReportField('${it.id}', 'reason', this.value)">
+                  <option value="" ${rep.reason === "" ? "selected" : ""}>-- Selecione a justificativa formal --</option>
+                  <option value="falta_parcial" ${rep.reason === "falta_parcial" ? "selected" : ""}>Falta parcial de volumes na descarga (RNC)</option>
+                  <option value="avaria_leve" ${rep.reason === "avaria_leve" ? "selected" : ""}>Avaria externa leve dentro da tolerância (RNC)</option>
+                  <option value="vencido_shelflife" ${rep.reason === "vencido_shelflife" ? "selected" : ""}>Produto vencido ou fora do shelf-life mínimo</option>
+                  <option value="sku_ou_fator" ${rep.reason === "sku_ou_fator" ? "selected" : ""}>Divergência fiscal de SKU ou fator de conversão</option>
+                  <option value="sobra_sem_nf" ${rep.reason === "sobra_sem_nf" ? "selected" : ""}>Sobra física sem cobertura de Nota Fiscal</option>
+                  <option value="lacre_violado" ${rep.reason === "lacre_violado" ? "selected" : ""}>Violação de lacre de segurança / avaria grave</option>
+                </select>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+    }
+
+    /* ==========================================================================
+       7. AUDITORIA FINAL E PONTUAÇÃO (0 A 100 PONTOS)
+       ========================================================================== */
+    function evaluateReceiving() {
+      const sc = state.currentScenario;
+      const items = sc.items;
+
+      // Verifica preenchimento mínimo
+      for (const it of items) {
+        const rep = state.userReports[it.id];
+        if (rep.boxes === "" || rep.issue === "" || rep.decision === "") {
+          showToast(`⚠️ Complete a contagem, o diagnóstico e a decisão do item ${it.palletCode} (${it.nfSku}) antes de finalizar!`);
+          return;
+        }
+        if ((rep.decision === "reserve" || rep.decision === "refuse") && rep.reason === "") {
+          showToast(`⚠️ Selecione a justificativa formal de ressalva/recusa no item ${it.palletCode}!`);
+          return;
+        }
+      }
+
+      // Libera DANFE automaticamente na avaliação
+      state.danfeRevealed = true;
+      renderDanfePanel();
+
+      const n = items.length;
+      let countHits = 0;
+      let inspectHits = 0;
+      let diagHits = 0;
+      let decHits = 0;
+      let financialImpactSaved = 0;
+      let financialLossCaused = 0;
+
+      const rowsHtml = items.map(it => {
+        const rep = state.userReports[it.id];
+        const userBoxes = Number(rep.boxes);
+        const userFactor = Number(rep.factor);
+        const userTotalUnits = userBoxes * userFactor;
+        const realTotalUnits = it.physBoxes * it.physFactor;
+        const itemTotalValue = it.nfBoxes * it.unitPrice;
+
+        // 1. Acuracidade da contagem
+        const countOk = (userBoxes === it.physBoxes && userFactor === it.physFactor);
+        if (countOk) countHits++;
+
+        // 2. Rigor na inspeção física
+        const inspected = !!state.inspectedItems[it.id];
+        if (inspected) inspectHits++;
+
+        // 3. Diagnóstico correto
+        const diagOk = (rep.issue === it.expectedIssue);
+        if (diagOk) diagHits++;
+
+        // 4. Decisão operacional correta
+        const decOk = (rep.decision === it.expectedDecision);
+        if (decOk) {
+          decHits++;
+          if (it.expectedDecision !== "accept") {
+            financialImpactSaved += itemTotalValue;
+          }
+        } else {
+          // Penalidade financeira didática
+          if (it.expectedDecision === "refuse" && rep.decision === "accept") {
+            financialLossCaused += itemTotalValue; // Aceitou carga inválida/vencida/errada
+          } else if (it.expectedDecision === "reserve" && rep.decision === "accept") {
+            const missingBoxes = Math.max(1, it.nfBoxes - it.physBoxes);
+            financialLossCaused += missingBoxes * it.unitPrice; // Pagou por caixas faltantes sem ressalva
+          } else if (it.expectedDecision === "accept" && rep.decision === "refuse") {
+            financialLossCaused += itemTotalValue * 0.15; // Custo logístico de devolução indevida
+          }
+        }
+
+        const decLabels = { accept: "Aceitar", reserve: "Ressalva", refuse: "Recusar" };
+        const statusIcon = (countOk && diagOk && decOk) ? "✅" : decOk ? "⚠️" : "❌";
+
+        return `
+          <tr>
+            <td><strong>${it.palletCode}</strong><br/><span class="sku-code">${it.nfSku}</span></td>
+            <td>
+              Sua: <strong>${userBoxes} vol × ${userFactor} = ${userTotalUnits} un</strong><br/>
+              Real: <strong>${it.physBoxes} vol × ${it.physFactor} = ${realTotalUnits} un</strong>
+            </td>
+            <td>
+              Sua decisão: <strong>${decLabels[rep.decision]}</strong><br/>
+              Gabarito: <strong style="color:${it.expectedDecision === 'accept' ? 'var(--green)' : it.expectedDecision === 'reserve' ? 'var(--amber)' : 'var(--red)'}">${decLabels[it.expectedDecision]}</strong>
+            </td>
+            <td>${statusIcon} ${it.explanation}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const pCount = Math.round((countHits / n) * 25);
+      const pInspect = Math.round((inspectHits / n) * 15);
+      const pDiag = Math.round((diagHits / n) * 25);
+      const pDec = Math.round((decHits / n) * 35);
+      const totalScore = pCount + pInspect + pDiag + pDec;
+
+      const badgeColor = totalScore >= 85 ? "#16a34a" : totalScore >= 60 ? "#d97706" : "#dc2626";
+      const verdict =
+        totalScore >= 90 ? "Conferente Sênior! Excelente rigor técnico e fiscal. 🏆" :
+        totalScore >= 70 ? "Bom recebimento! Atenção aos detalhes de inspeção interna." :
+        totalScore >= 50 ? "Recebimento com falhas operacionais. Revise o POP." :
+        "Risco crítico no recebimento! Divergências relevantes passaram.";
+
+      document.getElementById("auditModalBody").innerHTML = `
+        <div class="score-banner">
+          <div class="score-ring" style="background:${badgeColor}">
+            ${totalScore}
+            <small>/ 100</small>
+          </div>
+          <div>
+            <h3 style="font-size:15.5px; margin-bottom:4px;">${verdict}</h3>
+            <p style="font-size:12.5px; color:#475569;">
+              Prejuízo evitado com bloqueios/ressalvas corretas: <strong style="color:var(--green);">${fmtBRL(financialImpactSaved)}</strong><br/>
+              Perda financeira / risco gerado por falhas: <strong style="color:var(--red);">${fmtBRL(financialLossCaused)}</strong>
+            </p>
+          </div>
+        </div>
+
+        <div class="pillars-grid">
+          <div class="pillar-card"><span>1. Acuracidade Contagem</span><strong>${pCount} / 25 pts</strong></div>
+          <div class="pillar-card"><span>2. Inspeção Interna</span><strong>${pInspect} / 15 pts</strong></div>
+          <div class="pillar-card"><span>3. Diagnóstico Técnico</span><strong>${pDiag} / 25 pts</strong></div>
+          <div class="pillar-card"><span>4. Decisão Fiscal/RNC</span><strong>${pDec} / 35 pts</strong></div>
+        </div>
+
+        <h4 style="font-size:13px; margin-bottom:6px;">Auditoria Detalhada Item a Item:</h4>
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Palete / SKU</th>
+              <th>Contagem Física</th>
+              <th>Decisão</th>
+              <th>Parecer Técnico do Gabarito</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+
+      document.getElementById("auditModal").classList.add("open");
+    }
+
+    /* ==========================================================================
+       8. EVENTOS E INICIALIZAÇÃO
+       ========================================================================== */
+    document.getElementById("scenarioSelect").addEventListener("change", (e) => {
+      state.scenarioIndex = Number(e.target.value);
+      loadScenario(SCENARIOS[state.scenarioIndex]);
+    });
+
+    document.getElementById("btnRandom").addEventListener("click", generateRandomScenario);
+
+    document.getElementById("modeSelect").addEventListener("change", (e) => {
+      state.mode = e.target.value;
+      state.danfeRevealed = (state.mode === "side");
+      renderAll();
+      showToast(state.mode === "blind" ? "🔒 Modo Conferência Cega Real ativado." : "👁️ Modo Lado a Lado Direto ativado.");
+    });
+
+    document.getElementById("btnPop").addEventListener("click", () => {
+      document.getElementById("popModal").classList.add("open");
+    });
+
+    document.getElementById("btnFinish").addEventListener("click", evaluateReceiving);
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      loadScenario(state.currentScenario);
+      showToast("↺ Apontamentos reiniciados para esta carga.");
+    });
+
+    document.getElementById("btnNextScenario").addEventListener("click", () => {
+      document.getElementById("auditModal").classList.remove("open");
+      state.scenarioIndex = (state.scenarioIndex + 1) % SCENARIOS.length;
+      document.getElementById("scenarioSelect").value = String(state.scenarioIndex);
+      loadScenario(SCENARIOS[state.scenarioIndex]);
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close).classList.remove("open");
+      });
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
+    // Inicia no Cenário 1
+    loadScenario(SCENARIOS[0]);
+  </script>
+</body>
+</html>

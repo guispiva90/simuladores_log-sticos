@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulador Logístico: Curva ABC & Ponto de Pedido</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilização customizada para sliders mais limpos e fáceis de arrastar em aula */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            background: #e2e8f0;
+            height: 6px;
+            border-radius: 9999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5px;
+            background-color: #4f46e5;
+            height: 16px;
+            width: 16px;
+            border-radius: 9999px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+            transition: transform 0.1s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+            background-color: #4338ca;
+        }
+        /* Animação suave para badges críticos */
+        @keyframes soft-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .animate-soft-pulse {
+            animation: soft-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Notificação Toast (Substitui alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Cabeçalho Principal -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <!-- Logo e Título -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-sm">
+                        <i data-lucide="boxes" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight leading-tight">
+                            Simulador Logístico: Curva ABC & Ponto de Pedido
+                        </h1>
+                        <p class="text-xs sm:text-sm text-slate-500">
+                            Gestão de Estoques, Picking Rápido e Prevenção de Ruptura em Tempo Real
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Botões de Ação Rápida -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <!-- Menu de Cenários de Crise -->
+                    <div class="relative inline-block text-left" id="crisis-menu-container">
+                        <button onclick="toggleCrisisMenu()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors">
+                            <i data-lucide="zap" class="w-4 h-4 text-amber-600"></i>
+                            <span>Cenários de Crise</span>
+                            <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                        </button>
+                        <div id="crisis-dropdown" class="hidden absolute right-0 mt-2 w-64 rounded-xl bg-white shadow-xl border border-slate-200 py-1.5 z-40">
+                            <div class="px-3 py-1.5 text-xs font-semibold text-slate-400 uppercase tracking-wider">
+                                Simular Imprevistos na Aula
+                            </div>
+                            <button onclick="applyCrisis('demand')" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-amber-50 hover:text-amber-900 flex items-center gap-2.5 transition-colors">
+                                <i data-lucide="trending-up" class="w-4 h-4 text-rose-500"></i>
+                                <div>
+                                    <div class="font-semibold">Pico de Demanda (+40%)</div>
+                                    <div class="text-xs text-slate-500">Aumenta vendas de todos os itens</div>
+                                </div>
+                            </button>
+                            <button onclick="applyCrisis('leadtime')" class="w-full text-left px-4 py-2.5 text-sm text-slate-700 hover:bg-amber-50 hover:text-amber-900 flex items-center gap-2.5 transition-colors">
+                                <i data-lucide="truck" class="w-4 h-4 text-amber-600"></i>
+                                <div>
+                                    <div class="font-semibold">Atraso Fornecedor (+5d LT)</div>
+                                    <div class="text-xs text-slate-500">Soma 5 dias no Lead Time geral</div>
+                                </div>
+                            </button>
+                            <div class="border-t border-slate-100 my-1"></div>
+                            <button onclick="applyCrisis('reset')" class="w-full text-left px-4 py-2 text-sm text-indigo-600 hover:bg-indigo-50 font-medium flex items-center gap-2.5 transition-colors">
+                                <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                <span>Resetar Dados Originais</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Botão Ver Fórmulas -->
+                    <button onclick="openModal('formulas-modal')" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 transition-colors">
+                        <i data-lucide="book-open" class="w-4 h-4 text-slate-500"></i>
+                        <span>Ver Fórmulas</span>
+                    </button>
+
+                    <!-- Botão Cadastrar Produto -->
+                    <button onclick="openModal('product-modal')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition-colors">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>Cadastrar Produto</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 1. Cards de KPIs em Tempo Real -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- KPI 1: Valor Total -->
+            <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex items-start justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider">Movimentação / Mês</p>
+                    <h2 id="kpi-total-value" class="text-2xl font-extrabold text-slate-900 mt-1">R$ 0,00</h2>
+                    <p id="kpi-total-items" class="text-xs text-slate-500 mt-1">0 SKUs ativos no CD</p>
+                </div>
+                <div class="p-2.5 bg-slate-100 rounded-lg text-slate-600">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- KPI 2: Classe A -->
+            <div class="bg-white rounded-xl border border-indigo-200 p-4 shadow-sm flex items-start justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-indigo-600 uppercase tracking-wider">Classe A (Picking Rápido)</p>
+                    <h2 id="kpi-class-a-count" class="text-2xl font-extrabold text-indigo-700 mt-1">0 itens</h2>
+                    <p id="kpi-class-a-pct" class="text-xs text-indigo-600/80 font-medium mt-1">0% do faturamento mensal</p>
+                </div>
+                <div class="p-2.5 bg-indigo-50 rounded-lg text-indigo-600">
+                    <i data-lucide="star" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- KPI 3: Ponto de Pedido -->
+            <div class="bg-white rounded-xl border border-amber-200 p-4 shadow-sm flex items-start justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-amber-700 uppercase tracking-wider">Em Ponto de Pedido</p>
+                    <h2 id="kpi-pp-count" class="text-2xl font-extrabold text-amber-600 mt-1">0 itens</h2>
+                    <p class="text-xs text-slate-500 mt-1">Emitir ordem de compra</p>
+                </div>
+                <div class="p-2.5 bg-amber-50 rounded-lg text-amber-600">
+                    <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                </div>
+            </div>
+
+            <!-- KPI 4: Ruptura / Crítico -->
+            <div class="bg-white rounded-xl border border-rose-200 p-4 shadow-sm flex items-start justify-between">
+                <div>
+                    <p class="text-xs font-semibold text-rose-700 uppercase tracking-wider">Ruptura / Crítico</p>
+                    <h2 id="kpi-rupture-count" class="text-2xl font-extrabold text-rose-600 mt-1">0 itens</h2>
+                    <p class="text-xs text-rose-600/80 font-medium mt-1">Estoque &le; Segurança</p>
+                </div>
+                <div class="p-2.5 bg-rose-50 rounded-lg text-rose-600">
+                    <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Área Central: Gráfico de Pareto + Painel de Simulação ao Vivo -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- Gráfico de Pareto (7 colunas) -->
+            <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm p-5 flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-indigo-600"></i>
+                            Gráfico de Pareto (Curva ABC)
+                        </h3>
+                        <p class="text-xs text-slate-500">Valor de consumo mensal (R$) ordenado + % Acumulado</p>
+                    </div>
+                    <!-- Legenda das Faixas ABC -->
+                    <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span> A (até 80%)
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-amber-50 text-amber-700 border border-amber-200">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> B (80-95%)
+                        </span>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-300">
+                            <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> C (95-100%)
+                        </span>
+                    </div>
+                </div>
+                
+                <!-- Container do Canvas Chart.js -->
+                <div class="relative flex-1 min-h-[320px] w-full">
+                    <canvas id="paretoChart"></canvas>
+                </div>
+                <p class="text-xs text-slate-400 mt-3 text-center">
+                    Dica para aula: clique em qualquer barra do gráfico ou linha da tabela para simular o item ao lado.
+                </p>
+            </div>
+
+            <!-- Painel de Simulação ao Vivo (5 colunas) -->
+            <div class="lg:col-span-5 bg-white rounded-xl border-2 border-indigo-100 shadow-sm p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="sliders" class="w-5 h-5 text-indigo-600"></i>
+                            Simulador do Item Selecionado
+                        </h3>
+                        <span id="sim-badge-class" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-100 text-indigo-800">
+                            Classe A
+                        </span>
+                    </div>
+
+                    <!-- Seletor Rápido de Produto -->
+                    <div class="mt-3">
+                        <label for="sim-select" class="block text-xs font-semibold text-slate-500 mb-1">Produto em Simulação:</label>
+                        <select id="sim-select" onchange="selectProduct(this.value)" class="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold text-slate-800 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                            <!-- Preenchido via JS -->
+                        </select>
+                    </div>
+
+                    <!-- Controles Sliders + Inputs -->
+                    <div class="mt-4 space-y-3.5">
+                        <!-- Demanda Diária -->
+                        <div>
+                            <div class="flex justify-between items-center text-xs mb-1">
+                                <label class="font-semibold text-slate-700">Demanda Diária (un/dia)</label>
+                                <input type="number" id="sim-demand-num" min="1" max="500" class="w-20 text-right font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded px-2 py-0.5 text-xs" oninput="updateSelectedField('demand', this.value)">
+                            </div>
+                            <input type="range" id="sim-demand-range" min="1" max="200" class="w-full" oninput="updateSelectedField('demand', this.value)">
+                        </div>
+
+                        <!-- Lead Time -->
+                        <div>
+                            <div class="flex justify-between items-center text-xs mb-1">
+                                <label class="font-semibold text-slate-700">Lead Time Fornecedor (dias)</label>
+                                <input type="number" id="sim-lt-num" min="1" max="90" class="w-20 text-right font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded px-2 py-0.5 text-xs" oninput="updateSelectedField('leadTime', this.value)">
+                            </div>
+                            <input type="range" id="sim-lt-range" min="1" max="45" class="w-full" oninput="updateSelectedField('leadTime', this.value)">
+                        </div>
+
+                        <!-- Estoque de Segurança -->
+                        <div>
+                            <div class="flex justify-between items-center text-xs mb-1">
+                                <label class="font-semibold text-slate-700">Estoque de Segurança (un)</label>
+                                <input type="number" id="sim-ss-num" min="0" max="2000" class="w-20 text-right font-bold text-indigo-700 bg-indigo-50 border border-indigo-200 rounded px-2 py-0.5 text-xs" oninput="updateSelectedField('safetyStock', this.value)">
+                            </div>
+                            <input type="range" id="sim-ss-range" min="0" max="500" class="w-full" oninput="updateSelectedField('safetyStock', this.value)">
+                        </div>
+
+                        <!-- Estoque Atual e Custo Unitário lado a lado -->
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Estoque Atual (un)</label>
+                                <input type="number" id="sim-stock-num" min="0" class="w-full font-bold text-slate-800 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:border-indigo-500 outline-none" oninput="updateSelectedField('currentStock', this.value)">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Custo Unitário (R$)</label>
+                                <input type="number" id="sim-cost-num" min="0.1" step="0.5" class="w-full font-bold text-slate-800 bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm focus:border-indigo-500 outline-none" oninput="updateSelectedField('unitCost', this.value)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Barra Visual de Nível de Estoque -->
+                    <div class="mt-5 bg-slate-50 rounded-xl p-3.5 border border-slate-200">
+                        <div class="flex justify-between items-center text-xs font-semibold mb-2">
+                            <span class="text-slate-600">Termômetro de Estoque</span>
+                            <span id="sim-coverage" class="text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">Cobertura: 0 dias</span>
+                        </div>
+                        
+                        <!-- Barra de Progresso -->
+                        <div class="relative h-5 bg-slate-200 rounded-full overflow-hidden">
+                            <!-- Preenchimento do Estoque Atual -->
+                            <div id="sim-stock-bar" class="h-full transition-all duration-300 rounded-full bg-emerald-500" style="width: 50%"></div>
+                            <!-- Marcador Estoque de Segurança -->
+                            <div id="sim-ss-marker" class="absolute top-0 bottom-0 w-0.5 bg-rose-600 z-10" style="left: 20%" title="Estoque de Segurança"></div>
+                            <!-- Marcador Ponto de Pedido -->
+                            <div id="sim-pp-marker" class="absolute top-0 bottom-0 w-0.5 bg-amber-600 z-10" style="left: 50%" title="Ponto de Pedido"></div>
+                        </div>
+                        
+                        <div class="flex justify-between text-[11px] font-medium text-slate-500 mt-1.5">
+                            <span class="text-rose-600 font-semibold">Seg: <span id="sim-lbl-ss">0</span></span>
+                            <span class="text-amber-700 font-semibold">PP: <span id="sim-lbl-pp">0</span></span>
+                            <span class="text-slate-800 font-bold">Atual: <span id="sim-lbl-stock">0</span></span>
+                        </div>
+
+                        <!-- Cálculo Passo a Passo -->
+                        <div class="mt-3 pt-2.5 border-t border-slate-200/80 text-xs text-slate-600 flex items-center justify-between">
+                            <span>Fórmula PP:</span>
+                            <code id="sim-formula-live" class="font-mono font-bold text-slate-800 bg-white px-2 py-0.5 rounded border border-slate-200">
+                                (0 × 0) + 0 = 0 un
+                            </code>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Decisão Operacional Recomendada -->
+                <div class="mt-4 grid grid-cols-2 gap-2.5">
+                    <div class="bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Endereçamento</span>
+                        <div id="sim-rec-zone" class="text-xs font-bold text-indigo-700 mt-0.5 flex items-center gap-1">
+                            <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Picking Rápido
+                        </div>
+                    </div>
+                    <div id="sim-rec-action-box" class="bg-emerald-50 border border-emerald-200 rounded-lg p-2.5">
+                        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-500">Ação de Compra</span>
+                        <div id="sim-rec-action" class="text-xs font-bold text-emerald-700 mt-0.5">
+                            Estoque Normal
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Tabela Interativa de Produtos -->
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h3 class="text-base font-bold text-slate-900">Matriz de Decisão: Picking & Ruptura</h3>
+                    <p class="text-xs text-slate-500">Ordenado automaticamente pela Curva ABC (maior valor de consumo mensal no topo)</p>
+                </div>
+                
+                <!-- Filtros Rápidos -->
+                <div class="inline-flex rounded-lg bg-slate-100 p-1 self-start sm:self-auto">
+                    <button onclick="setFilter('all')" id="filter-all" class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm">
+                        Todos
+                    </button>
+                    <button onclick="setFilter('A')" id="filter-A" class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        Classe A (Picking Rápido)
+                    </button>
+                    <button onclick="setFilter('alert')" id="filter-alert" class="px-3 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-600 hover:text-slate-900">
+                        Em Alerta / Ruptura
+                    </button>
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                            <th class="py-3 px-4">Produto / SKU</th>
+                            <th class="py-3 px-3">Classe & Zona</th>
+                            <th class="py-3 px-3 text-right">Consumo/Mês</th>
+                            <th class="py-3 px-3 text-center">Parâmetros (D / LT / ES)</th>
+                            <th class="py-3 px-3 text-center">Atual vs Ponto Pedido</th>
+                            <th class="py-3 px-3 text-center">Status</th>
+                            <th class="py-3 px-4 text-right">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="products-table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- Linhas geradas dinamicamente via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL 1: Cadastro de Novo Produto -->
+    <div id="product-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-xl w-full max-h-[90vh] overflow-y-auto border border-slate-200">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white z-10">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-indigo-100 text-indigo-600 rounded-lg">
+                        <i data-lucide="package-plus" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">Cadastrar Novo Produto</h3>
+                        <p class="text-xs text-slate-500">Preencha os dados técnicos para incluir na Curva ABC</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('product-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form id="new-product-form" onsubmit="handleAddProduct(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Código SKU *</label>
+                        <input type="text" id="new-sku" required placeholder="Ex: SKU-109" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                        <p class="text-[11px] text-slate-400 mt-1">Identificador único no estoque</p>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Produto *</label>
+                        <input type="text" id="new-name" required placeholder="Ex: Rolamento Blindado 6204" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                        <p class="text-[11px] text-slate-400 mt-1">Descrição técnica clara do item</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Custo Unitário (R$) *</label>
+                        <input type="number" id="new-cost" required min="0.01" step="0.01" placeholder="Ex: 45.00" oninput="updateFormPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                        <p class="text-[11px] text-slate-400 mt-1">Valor de compra por unidade</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Demanda Média Diária (un/dia) *</label>
+                        <input type="number" id="new-demand" required min="1" step="1" placeholder="Ex: 15" oninput="updateFormPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                        <p class="text-[11px] text-slate-400 mt-1">Média de unidades consumidas por dia</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Lead Time (dias) *</label>
+                        <input type="number" id="new-lt" required min="1" step="1" placeholder="Ex: 7" oninput="updateFormPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                        <p class="text-[11px] text-slate-400 mt-1">Prazo de entrega do fornecedor</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Estoque Segurança (un) *</label>
+                        <input type="number" id="new-ss" required min="0" step="1" placeholder="Ex: 30" oninput="updateFormPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                        <p class="text-[11px] text-slate-400 mt-1">Reserva contra imprevistos</p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Estoque Atual (un) *</label>
+                        <input type="number" id="new-stock" required min="0" step="1" placeholder="Ex: 120" oninput="updateFormPreview()" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none">
+                        <p class="text-[11px] text-slate-400 mt-1">Saldo físico hoje no CD</p>
+                    </div>
+                </div>
+
+                <!-- Prévia Automática -->
+                <div class="bg-indigo-50 border border-indigo-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <span class="text-xs font-bold text-indigo-800 uppercase tracking-wider">Prévia Automática</span>
+                        <p class="text-xs text-indigo-600 mt-0.5">Calculado conforme você digita</p>
+                    </div>
+                    <div class="flex gap-4">
+                        <div class="text-right">
+                            <span class="block text-[11px] text-indigo-600 font-medium">Valor Mensal (30d)</span>
+                            <span id="preview-monthly" class="text-sm font-extrabold text-indigo-900">R$ 0,00</span>
+                        </div>
+                        <div class="text-right border-l border-indigo-200 pl-4">
+                            <span class="block text-[11px] text-indigo-600 font-medium">Ponto de Pedido</span>
+                            <span id="preview-pp" class="text-sm font-extrabold text-indigo-900">0 un</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal('product-modal')" class="px-4 py-2 rounded-lg text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-sm transition-colors">
+                        Salvar no Simulador
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL 2: Fórmulas Didáticas -->
+    <div id="formulas-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto border border-slate-200">
+            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between sticky top-0 bg-white">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 bg-indigo-100 text-indigo-600 rounded-lg">
+                        <i data-lucide="calculator" class="w-5 h-5"></i>
+                    </div>
+                    <h3 class="text-base font-bold text-slate-900">Guia de Fórmulas Logísticas</h3>
+                </div>
+                <button onclick="closeModal('formulas-modal')" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-5 text-sm text-slate-700">
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h4 class="font-bold text-slate-900 mb-1">1. Valor de Consumo Mensal & Curva ABC</h4>
+                    <p class="font-mono text-xs bg-white p-2.5 rounded border border-slate-200 text-indigo-700 font-bold my-2">
+                        Consumo Mensal (R$) = Demanda Diária × 30 dias × Custo Unitário
+                    </p>
+                    <ul class="text-xs space-y-1 text-slate-600 list-disc list-inside">
+                        <li><strong>Classe A (até ~80% do valor):</strong> Poucos itens que concentram o maior impacto financeiro. Devem ficar no <strong>Picking Rápido</strong> (próximo à expedição) e ter controle rígido.</li>
+                        <li><strong>Classe B (80% a 95%):</strong> Importância intermediária. Alocados em zona de <strong>Picking Médio</strong>.</li>
+                        <li><strong>Classe C (95% a 100%):</strong> Muitos itens de baixo impacto financeiro. Alocados em <strong>Pulmão / Níveis Altos</strong>.</li>
+                    </ul>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h4 class="font-bold text-slate-900 mb-1">2. Ponto de Pedido (PP)</h4>
+                    <p class="font-mono text-xs bg-white p-2.5 rounded border border-slate-200 text-amber-700 font-bold my-2">
+                        PP = (Demanda Diária × Lead Time) + Estoque de Segurança
+                    </p>
+                    <p class="text-xs text-slate-600">
+                        Indica a quantidade exata em estoque que dispara uma nova ordem de compra, garantindo que a mercadoria chegue antes do estoque zerar.
+                    </p>
+                </div>
+
+                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                    <h4 class="font-bold text-slate-900 mb-1">3. Cobertura de Estoque (Dias)</h4>
+                    <p class="font-mono text-xs bg-white p-2.5 rounded border border-slate-200 text-emerald-700 font-bold my-2">
+                        Cobertura = Estoque Atual ÷ Demanda Diária
+                    </p>
+                    <p class="text-xs text-slate-600">
+                        Mostra por quantos dias o saldo atual consegue atender a operação sem novas entradas.
+                    </p>
+                </div>
+            </div>
+            <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="closeModal('formulas-modal')" class="px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-600 text-white hover:bg-indigo-700">
+                    Entendido
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lógica JavaScript Completa -->
+    <script>
+        // Base de Dados Inicial Realista (Indústria / Centro de Distribuição)
+        const INITIAL_PRODUCTS = [
+            { id: '1', sku: 'SKU-101', name: 'Motor Elétrico 2CV Trifásico', unitCost: 850.00, demand: 4, leadTime: 12, safetyStock: 15, currentStock: 55 },
+            { id: '2', sku: 'SKU-102', name: 'Inversor de Frequência 5HP', unitCost: 1200.00, demand: 2, leadTime: 15, safetyStock: 10, currentStock: 8 }, // RUPTURA!
+            { id: '3', sku: 'SKU-103', name: 'Rolamento Industrial 6205', unitCost: 48.00, demand: 25, leadTime: 7, safetyStock: 60, currentStock: 210 }, // PEDIR AGORA!
+            { id: '4', sku: 'SKU-104', name: 'Correia Dentada Industrial', unitCost: 65.00, demand: 12, leadTime: 10, safetyStock: 40, currentStock: 145 }, // PEDIR AGORA!
+            { id: '5', sku: 'SKU-105', name: 'Filme Stretch 500mm (Bobina)', unitCost: 38.00, demand: 15, leadTime: 5, safetyStock: 30, currentStock: 180 },
+            { id: '6', sku: 'SKU-106', name: 'Luva de Proteção Nitrílica (Par)', unitCost: 14.50, demand: 20, leadTime: 4, safetyStock: 50, currentStock: 240 },
+            { id: '7', sku: 'SKU-107', name: 'Parafuso Sextavado M10 (Cento)', unitCost: 22.00, demand: 8, leadTime: 6, safetyStock: 20, currentStock: 120 },
+            { id: '8', sku: 'SKU-108', name: 'Etiqueta Térmica Adesiva (Rolo)', unitCost: 18.00, demand: 6, leadTime: 3, safetyStock: 15, currentStock: 95 }
+        ];
+
+        // Estado Global
+        let products = JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
+        let selectedProductId = '1';
+        let currentFilter = 'all';
+        let paretoChart = null;
+
+        // Formatadores
+        const fmtBRL = (val) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(val);
+        const fmtNum = (val) => new Intl.NumberFormat('pt-BR').format(val);
+
+        // Cálculo Completo de Curva ABC e Ponto de Pedido
+        function computeAnalytics() {
+            // 1. Calcula Valor Mensal e PP de cada item
+            let enriched = products.map(p => {
+                const monthlyValue = p.demand * 30 * p.unitCost;
+                const pp = Math.ceil((p.demand * p.leadTime) + p.safetyStock);
+                const coverageDays = p.demand > 0 ? (p.currentStock / p.demand) : 0;
+                
+                let status = 'OK';
+                if (p.currentStock <= p.safetyStock) {
+                    status = 'RUPTURA';
+                } else if (p.currentStock <= pp) {
+                    status = 'PEDIR';
+                }
+
+                return { ...p, monthlyValue, pp, coverageDays, status };
+            });
+
+            // 2. Ordena decrescente por Valor Mensal
+            enriched.sort((a, b) => b.monthlyValue - a.monthlyValue);
+
+            // 3. Calcula % Individual, % Acumulado e Classe ABC
+            const totalValue = enriched.reduce((sum, item) => sum + item.monthlyValue, 0);
+            let runningAccum = 0;
+
+            enriched = enriched.map((item, index) => {
+                const pctIndividual = totalValue > 0 ? (item.monthlyValue / totalValue) * 100 : 0;
+                const prevAccum = runningAccum;
+                runningAccum += pctIndividual;
+
+                // Critério clássico de Pareto: até 80% = A, 80-95% = B, >95% = C
+                let abcClass = 'C';
+                let zone = 'Pulmão / Alto';
+                if (index === 0 || prevAccum < 80) {
+                    abcClass = 'A';
+                    zone = 'Picking Rápido';
+                } else if (prevAccum < 95) {
+                    abcClass = 'B';
+                    zone = 'Picking Médio';
+                }
+
+                return {
+                    ...item,
+                    pctIndividual,
+                    pctAccumulated: Math.min(100, runningAccum),
+                    abcClass,
+                    zone
+                };
+            });
+
+            return { items: enriched, totalValue };
+        }
+
+        // Renderiza toda a interface
+        function renderAll() {
+            const { items, totalValue } = computeAnalytics();
+
+            // Garante que o item selecionado ainda existe
+            if (!items.some(i => i.id === selectedProductId) && items.length > 0) {
+                selectedProductId = items[0].id;
+            }
+
+            renderKPIs(items, totalValue);
+            renderChart(items);
+            renderSimulatorPanel(items);
+            renderTable(items);
+            lucide.createIcons();
+        }
+
+        // 1. Renderiza KPIs
+        function renderKPIs(items, totalValue) {
+            const classAItems = items.filter(i => i.abcClass === 'A');
+            const classAVal = classAItems.reduce((s, i) => s + i.monthlyValue, 0);
+            const classAPct = totalValue > 0 ? (classAVal / totalValue) * 100 : 0;
+
+            const ppItems = items.filter(i => i.status === 'PEDIR');
+            const ruptureItems = items.filter(i => i.status === 'RUPTURA');
+
+            document.getElementById('kpi-total-value').textContent = fmtBRL(totalValue);
+            document.getElementById('kpi-total-items').textContent = `${items.length} SKUs ativos no CD`;
+
+            document.getElementById('kpi-class-a-count').textContent = `${classAItems.length} ${classAItems.length === 1 ? 'item' : 'itens'}`;
+            document.getElementById('kpi-class-a-pct').textContent = `${classAPct.toFixed(1)}% do valor mensal`;
+
+            document.getElementById('kpi-pp-count').textContent = `${ppItems.length} ${ppItems.length === 1 ? 'item' : 'itens'}`;
+            document.getElementById('kpi-rupture-count').textContent = `${ruptureItems.length} ${ruptureItems.length === 1 ? 'item' : 'itens'}`;
+        }
+
+        // 2. Renderiza Gráfico de Pareto (Chart.js)
+        function renderChart(items) {
+            const ctx = document.getElementById('paretoChart').getContext('2d');
+            
+            const labels = items.map(i => i.sku);
+            const barData = items.map(i => i.monthlyValue);
+            const lineData = items.map(i => Number(i.pctAccumulated.toFixed(1)));
+            const barColors = items.map(i => {
+                if (i.abcClass === 'A') return '#4f46e5'; // Indigo-600
+                if (i.abcClass === 'B') return '#f59e0b'; // Amber-500
+                return '#94a3b8'; // Slate-400
+            });
+
+            if (paretoChart) {
+                paretoChart.data.labels = labels;
+                paretoChart.data.datasets[0].data = lineData;
+                paretoChart.data.datasets[1].data = barData;
+                paretoChart.data.datasets[1].backgroundColor = barColors;
+                paretoChart.update();
+                return;
+            }
+
+            paretoChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            type: 'line',
+                            label: '% Acumulado',
+                            data: lineData,
+                            borderColor: '#e11d48', // Rose-600
+                            backgroundColor: '#e11d48',
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            pointHoverRadius: 6,
+                            tension: 0.25,
+                            yAxisID: 'y1',
+                            order: 1
+                        },
+                        {
+                            type: 'bar',
+                            label: 'Consumo Mensal (R$)',
+                            data: barData,
+                            backgroundColor: barColors,
+                            borderRadius: 6,
+                            yAxisID: 'y',
+                            order: 2
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false,
+                    },
+                    onClick: (e, elements) => {
+                        if (elements.length > 0) {
+                            const idx = elements[0].index;
+                            const { items: currentItems } = computeAnalytics();
+                            if (currentItems[idx]) {
+                                selectProduct(currentItems[idx].id);
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { usePointStyle: true, boxWidth: 8, font: { family: 'Inter', size: 11 } }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.dataset.yAxisID === 'y1') {
+                                        return ` Acumulado: ${context.parsed.y}%`;
+                                    }
+                                    return ` Consumo/Mês: ${fmtBRL(context.parsed.y)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Inter', size: 11, weight: '600' } }
+                        },
+                        y: {
+                            type: 'linear',
+                            position: 'left',
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { family: 'Inter', size: 11 },
+                                callback: (val) => 'R$ ' + (val >= 1000 ? (val/1000).toFixed(0) + 'k' : val)
+                            }
+                        },
+                        y1: {
+                            type: 'linear',
+                            position: 'right',
+                            min: 0,
+                            max: 100,
+                            grid: { drawOnChartArea: false },
+                            ticks: {
+                                font: { family: 'Inter', size: 11 },
+                                callback: (val) => val + '%'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 3. Renderiza Painel de Simulação ao Vivo
+        function renderSimulatorPanel(items) {
+            const selectEl = document.getElementById('sim-select');
+            selectEl.innerHTML = items.map(i => 
+                `<option value="${i.id}" ${i.id === selectedProductId ? 'selected' : ''}>${i.sku} — ${i.name}</option>`
+            ).join('');
+
+            const item = items.find(i => i.id === selectedProductId);
+            if (!item) return;
+
+            // Badge Classe
+            const badge = document.getElementById('sim-badge-class');
+            badge.textContent = `Classe ${item.abcClass}`;
+            badge.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold ' + (
+                item.abcClass === 'A' ? 'bg-indigo-100 text-indigo-800' :
+                item.abcClass === 'B' ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-700'
+            );
+
+            // Sincroniza Inputs e Sliders
+            document.getElementById('sim-demand-num').value = item.demand;
+            document.getElementById('sim-demand-range').value = Math.min(200, item.demand);
+
+            document.getElementById('sim-lt-num').value = item.leadTime;
+            document.getElementById('sim-lt-range').value = Math.min(45, item.leadTime);
+
+            document.getElementById('sim-ss-num').value = item.safetyStock;
+            document.getElementById('sim-ss-range').value = Math.min(500, item.safetyStock);
+
+            document.getElementById('sim-stock-num').value = item.currentStock;
+            document.getElementById('sim-cost-num').value = item.unitCost;
+
+            // Termômetro de Estoque
+            const maxScale = Math.max(item.currentStock, item.pp * 1.4, 10);
+            const stockPct = Math.min(100, (item.currentStock / maxScale) * 100);
+            const ssPct = Math.min(100, (item.safetyStock / maxScale) * 100);
+            const ppPct = Math.min(100, (item.pp / maxScale) * 100);
+
+            const barEl = document.getElementById('sim-stock-bar');
+            barEl.style.width = `${stockPct}%`;
+            barEl.className = 'h-full transition-all duration-300 rounded-full ' + (
+                item.status === 'RUPTURA' ? 'bg-rose-500' :
+                item.status === 'PEDIR' ? 'bg-amber-500' : 'bg-emerald-500'
+            );
+
+            document.getElementById('sim-ss-marker').style.left = `${ssPct}%`;
+            document.getElementById('sim-pp-marker').style.left = `${ppPct}%`;
+
+            document.getElementById('sim-lbl-ss').textContent = item.safetyStock;
+            document.getElementById('sim-lbl-pp').textContent = item.pp;
+            document.getElementById('sim-lbl-stock').textContent = item.currentStock;
+            document.getElementById('sim-coverage').textContent = `Cobertura: ${item.coverageDays.toFixed(1)} dias`;
+
+            // Fórmula ao vivo
+            document.getElementById('sim-formula-live').textContent = 
+                `(${item.demand} × ${item.leadTime}) + ${item.safetyStock} = ${item.pp} un`;
+
+            // Recomendações
+            document.getElementById('sim-rec-zone').innerHTML = `<i data-lucide="map-pin" class="w-3.5 h-3.5"></i> ${item.zone}`;
+            
+            const actionBox = document.getElementById('sim-rec-action-box');
+            const actionTxt = document.getElementById('sim-rec-action');
+            if (item.status === 'RUPTURA') {
+                actionBox.className = 'bg-rose-50 border border-rose-200 rounded-lg p-2.5';
+                actionTxt.className = 'text-xs font-bold text-rose-700 mt-0.5';
+                actionTxt.textContent = 'CRÍTICO: Compra Urgente!';
+            } else if (item.status === 'PEDIR') {
+                actionBox.className = 'bg-amber-50 border border-amber-200 rounded-lg p-2.5';
+                actionTxt.className = 'text-xs font-bold text-amber-700 mt-0.5';
+                actionTxt.textContent = 'Emitir Pedido Agora';
+            } else {
+                actionBox.className = 'bg-emerald-50 border border-emerald-200 rounded-lg p-2.5';
+                actionTxt.className = 'text-xs font-bold text-emerald-700 mt-0.5';
+                actionTxt.textContent = 'Estoque Normal (OK)';
+            }
+        }
+
+        // 4. Renderiza Tabela de Produtos
+        function renderTable(items) {
+            const tbody = document.getElementById('products-table-body');
+            
+            const filtered = items.filter(i => {
+                if (currentFilter === 'A') return i.abcClass === 'A';
+                if (currentFilter === 'alert') return i.status === 'RUPTURA' || i.status === 'PEDIR';
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400 text-sm">
+                            Nenhum produto encontrado neste filtro.
+                        </td>
+                    </tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(item => {
+                const isSelected = item.id === selectedProductId;
+                const classBadge = item.abcClass === 'A'
+                    ? 'bg-indigo-100 text-indigo-800 border-indigo-200'
+                    : item.abcClass === 'B'
+                    ? 'bg-amber-100 text-amber-800 border-amber-200'
+                    : 'bg-slate-100 text-slate-700 border-slate-300';
+
+                let statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">OK</span>`;
+                if (item.status === 'RUPTURA') {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300 animate-soft-pulse">RUPTURA / CRÍTICO</span>`;
+                } else if (item.status === 'PEDIR') {
+                    statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">PEDIR AGORA</span>`;
+                }
+
+                return `
+                    <tr onclick="selectProduct('${item.id}')" class="cursor-pointer transition-colors ${isSelected ? 'bg-indigo-50/70' : 'hover:bg-slate-50'}">
+                        <td class="py-3 px-4">
+                            <div class="font-bold text-slate-900 flex items-center gap-2">
+                                ${isSelected ? '<span class="w-2 h-2 rounded-full bg-indigo-600"></span>' : ''}
+                                ${item.name}
+                            </div>
+                            <div class="text-xs text-slate-500 font-mono">${item.sku} • ${fmtBRL(item.unitCost)}/un</div>
+                        </td>
+                        <td class="py-3 px-3">
+                            <span class="inline-block px-2 py-0.5 rounded text-xs font-bold border ${classBadge}">Classe ${item.abcClass}</span>
+                            <div class="text-xs text-slate-500 mt-0.5">${item.zone}</div>
+                        </td>
+                        <td class="py-3 px-3 text-right">
+                            <div class="font-bold text-slate-900">${fmtBRL(item.monthlyValue)}</div>
+                            <div class="text-xs text-slate-500">Acum: ${item.pctAccumulated.toFixed(1)}%</div>
+                        </td>
+                        <td class="py-3 px-3 text-center text-xs text-slate-600">
+                            <span class="font-semibold text-slate-800">${item.demand}</span>/d • 
+                            <span class="font-semibold text-slate-800">${item.leadTime}</span>d LT • 
+                            ES <span class="font-semibold text-slate-800">${item.safetyStock}</span>
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            <div class="text-xs font-bold ${item.status === 'RUPTURA' ? 'text-rose-600' : item.status === 'PEDIR' ? 'text-amber-700' : 'text-slate-800'}">
+                                ${item.currentStock} un <span class="text-slate-400 font-normal">/ PP ${item.pp}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400">Cob: ${item.coverageDays.toFixed(1)} dias</div>
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            ${statusBadge}
+                        </td>
+                        <td class="py-3 px-4 text-right" onclick="event.stopPropagation()">
+                            <button onclick="deleteProduct('${item.id}')" title="Excluir produto" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Interações do Simulador
+        function selectProduct(id) {
+            selectedProductId = id;
+            renderAll();
+        }
+
+        function updateSelectedField(field, rawValue) {
+            const val = parseFloat(rawValue);
+            if (isNaN(val) || val < 0) return;
+
+            const prod = products.find(p => p.id === selectedProductId);
+            if (!prod) return;
+
+            if (field === 'demand' && val < 1) return;
+            if (field === 'leadTime' && val < 1) return;
+
+            prod[field] = val;
+            renderAll();
+        }
+
+        function deleteProduct(id) {
+            if (products.length <= 1) {
+                showToast('Mantenha pelo menos 1 produto no simulador.', 'warning');
+                return;
+            }
+            products = products.filter(p => p.id !== id);
+            showToast('Produto removido da simulação.', 'info');
+            renderAll();
+        }
+
+        // Filtros da Tabela
+        function setFilter(filter) {
+            currentFilter = filter;
+            ['all', 'A', 'alert'].forEach(f => {
+                const btn = document.getElementById(`filter-${f}`);
+                if (f === filter) {
+                    btn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition-all bg-white text-slate-900 shadow-sm';
+                } else {
+                    btn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition-all text-slate-600 hover:text-slate-900';
+                }
+            });
+            renderAll();
+        }
+
+        // Cenários de Crise para Aula ao Vivo
+        function toggleCrisisMenu() {
+            document.getElementById('crisis-dropdown').classList.toggle('hidden');
+        }
+
+        function applyCrisis(type) {
+            document.getElementById('crisis-dropdown').classList.add('hidden');
+            if (type === 'demand') {
+                products.forEach(p => p.demand = Math.ceil(p.demand * 1.4));
+                showToast('Crise Aplicada: Demanda aumentou +40% em todos os itens!', 'warning');
+            } else if (type === 'leadtime') {
+                products.forEach(p => p.leadTime += 5);
+                showToast('Crise Aplicada: Fornecedores atrasaram +5 dias no Lead Time!', 'warning');
+            } else if (type === 'reset') {
+                products = JSON.parse(JSON.stringify(INITIAL_PRODUCTS));
+                selectedProductId = '1';
+                showToast('Dados restaurados para o cenário inicial da aula.', 'success');
+            }
+            renderAll();
+        }
+
+        // Cadastro de Novo Produto
+        function updateFormPreview() {
+            const cost = parseFloat(document.getElementById('new-cost').value) || 0;
+            const demand = parseFloat(document.getElementById('new-demand').value) || 0;
+            const lt = parseFloat(document.getElementById('new-lt').value) || 0;
+            const ss = parseFloat(document.getElementById('new-ss').value) || 0;
+
+            const monthly = demand * 30 * cost;
+            const pp = Math.ceil((demand * lt) + ss);
+
+            document.getElementById('preview-monthly').textContent = fmtBRL(monthly);
+            document.getElementById('preview-pp').textContent = `${pp} un`;
+        }
+
+        function handleAddProduct(e) {
+            e.preventDefault();
+            const newProd = {
+                id: String(Date.now()),
+                sku: document.getElementById('new-sku').value.trim().toUpperCase(),
+                name: document.getElementById('new-name').value.trim(),
+                unitCost: parseFloat(document.getElementById('new-cost').value),
+                demand: parseInt(document.getElementById('new-demand').value, 10),
+                leadTime: parseInt(document.getElementById('new-lt').value, 10),
+                safetyStock: parseInt(document.getElementById('new-ss').value, 10),
+                currentStock: parseInt(document.getElementById('new-stock').value, 10)
+            };
+
+            products.push(newProd);
+            selectedProductId = newProd.id;
+            document.getElementById('new-product-form').reset();
+            updateFormPreview();
+            closeModal('product-modal');
+            showToast(`Produto ${newProd.sku} cadastrado e classificado na Curva ABC!`, 'success');
+            renderAll();
+        }
+
+        // Modais e Toasts
+        function openModal(id) {
+            document.getElementById(id).classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                warning: 'bg-amber-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 pointer-events-auto transition-all`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Fecha dropdown de crise ao clicar fora
+        document.addEventListener('click', (e) => {
+            const container = document.getElementById('crisis-menu-container');
+            if (container && !container.contains(e.target)) {
+                document.getElementById('crisis-dropdown').classList.add('hidden');
+            }
+        });
+
+        // Inicialização
+        window.onload = () => {
+            renderAll();
+        };
+    </script>
+</body>
+</html>

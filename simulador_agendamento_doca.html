@@ -1,0 +1,2385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Agendamento de Docas e Prevenção de Estadia</title>
+  <style>
+    /* ==========================================================================
+       DESIGN SYSTEM — ALTO CONTRASTE PARA PROJEÇÃO EM SALA DE AULA / MEET
+       ========================================================================== */
+    :root {
+      --bg-app: #e2e8f0;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-muted: #f1f5f9;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+
+      --navy: #0f172a;
+      --blue: #1d4ed8;
+      --blue-bg: #dbeafe;
+      --cyan: #0284c7;
+      --cyan-bg: #e0f2fe;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --purple: #6d28d9;
+      --purple-bg: #ede9fe;
+
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 34px rgba(15, 23, 42, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       CABEÇALHO E CONTROLES DO TURNO
+       ========================================================================== */
+    .topbar {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #0ea5e9, #2563eb);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    .brand span.sub {
+      display: block;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .control-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: var(--radius-sm);
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+
+    .btn-warning { background: #f59e0b; color: #0f172a; }
+    .btn-warning:hover:not(:disabled) { background: #d97706; color: #fff; }
+
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+
+    .btn-purple { background: #7c3aed; color: #fff; }
+    .btn-purple:hover:not(:disabled) { background: #6d28d9; }
+
+    .btn-dark { background: #334155; color: #f8fafc; }
+    .btn-dark:hover:not(:disabled) { background: #475569; }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
+
+    .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+    /* ==========================================================================
+       BARRA DE SIMULAÇÃO DO TURNO (06:00 -> 18:00)
+       ========================================================================== */
+    .sim-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 7px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .clock-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .clock-display {
+      background: #0f172a;
+      color: #38bdf8;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .clock-display small {
+      color: #94a3b8;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .bench-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #f5f3ff;
+      border: 1px solid #c4b5fd;
+      color: #5b21b6;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 11.5px;
+      cursor: pointer;
+    }
+
+    .bench-toggle input {
+      accent-color: #6d28d9;
+      cursor: pointer;
+    }
+
+    /* ==========================================================================
+       WORKSPACE 3 COLUNAS
+       ========================================================================== */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 335px 1fr 330px;
+      gap: 12px;
+      padding: 12px;
+      height: calc(100vh - 96px);
+      min-height: 620px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .panel-header {
+      padding: 9px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+    }
+
+    /* ==========================================================================
+       PAINEL ESQUERDO: FILA DE VEÍCULOS
+       ========================================================================== */
+    .filter-pills {
+      display: flex;
+      gap: 4px;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border-radius: 5px;
+      padding: 4px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .pill-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .truck-card {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 9px;
+      margin-bottom: 8px;
+      background: #ffffff;
+      cursor: pointer;
+      transition: border-color 0.12s, box-shadow 0.12s, transform 0.1s;
+    }
+
+    .truck-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+
+    .truck-card.selected {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 2.5px rgba(37, 99, 235, 0.22);
+      background: #f8fbff;
+    }
+
+    .truck-card.has-demurrage {
+      border-left: 5px solid var(--red);
+    }
+
+    .truck-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 5px;
+      margin-bottom: 4px;
+    }
+
+    .plate-tag {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 12px;
+      background: #0f172a;
+      color: #ffffff;
+      padding: 1px 6px;
+      border-radius: 4px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .op-descarga { background: #e0e7ff; color: #3730a3; }
+    .op-carregamento { background: #ffedd5; color: #9a3412; }
+
+    .cargo-perecivel { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+    .cargo-urgente { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .cargo-paletizada { background: #dcfce7; color: #166534; }
+    .cargo-fracionada { background: #fef3c7; color: #92400e; }
+
+    .st-unscheduled { background: #f1f5f9; color: #475569; }
+    .st-yard { background: #fef3c7; color: #92400e; }
+    .st-dock { background: #dbeafe; color: #1d4ed8; }
+    .st-done { background: #dcfce7; color: #166534; }
+    .st-fine { background: #fee2e2; color: #b91c1c; }
+
+    .truck-specs {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 3px 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-subtle);
+      padding: 5px 6px;
+      border-radius: 5px;
+      margin: 5px 0 6px 0;
+    }
+
+    .truck-specs strong { color: var(--text-main); }
+
+    .truck-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    /* ==========================================================================
+       PAINEL CENTRAL: GRADE VISUAL DE DOCAS (GANTT 06:00 - 19:30)
+       ========================================================================== */
+    .quick-edit-bar {
+      background: #eff6ff;
+      border-bottom: 1.5px solid #93c5fd;
+      padding: 7px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .gantt-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .leg-item { display: inline-flex; align-items: center; gap: 4px; }
+    .leg-swatch { width: 12px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    .gantt-scroll {
+      flex: 1;
+      overflow: auto;
+      position: relative;
+      background: #ffffff;
+    }
+
+    .gantt-container {
+      min-width: 980px;
+      position: relative;
+      user-select: none;
+    }
+
+    .gantt-header-row {
+      display: flex;
+      position: sticky;
+      top: 0;
+      z-index: 15;
+      background: #0f172a;
+      color: #f8fafc;
+      border-bottom: 2px solid #334155;
+    }
+
+    .gantt-label-col {
+      width: 155px;
+      min-width: 155px;
+      padding: 7px 8px;
+      font-size: 11.5px;
+      font-weight: 800;
+      border-right: 1px solid var(--border);
+      position: sticky;
+      left: 0;
+      z-index: 12;
+      background: inherit;
+    }
+
+    .gantt-timeline-head {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(54, 1fr); /* 13.5h * 4 slots de 15m = 54 slots */
+    }
+
+    .time-tick {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 7px 2px;
+      border-left: 1px solid #334155;
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .time-tick.overtime {
+      background: #31102f;
+      color: #f5d0fe;
+    }
+
+    /* Linha do Pátio / Fila de Espera */
+    .yard-row {
+      display: flex;
+      background: #fffbeb;
+      border-bottom: 2px solid #f59e0b;
+      min-height: 36px;
+    }
+
+    .yard-row .gantt-label-col {
+      background: #fef3c7;
+      color: #92400e;
+      font-size: 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .yard-cells {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(54, 1fr);
+    }
+
+    .yard-cell {
+      border-left: 1px dashed #fde68a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    /* Linhas das Docas */
+    .dock-row {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      min-height: 76px;
+      position: relative;
+      background: #ffffff;
+    }
+
+    .dock-row .gantt-label-col {
+      background: #f8fafc;
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .dock-track {
+      flex: 1;
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(54, 1fr);
+    }
+
+    .slot-cell {
+      border-left: 1px solid #f1f5f9;
+      height: 100%;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+
+    .slot-cell.hour-start {
+      border-left: 1px solid #cbd5e1;
+    }
+
+    .slot-cell.overtime-col {
+      background: rgba(245, 208, 254, 0.18);
+    }
+
+    .slot-cell:hover {
+      background: rgba(37, 99, 235, 0.12);
+    }
+
+    .slot-cell.drag-over {
+      background: rgba(22, 163, 74, 0.25);
+      outline: 2px dashed #16a34a;
+      outline-offset: -2px;
+    }
+
+    /* Linha Vertical do Relógio Atual */
+    .now-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2.5px;
+      background: #dc2626;
+      z-index: 14;
+      pointer-events: none;
+    }
+
+    .now-line::before {
+      content: "▼";
+      position: absolute;
+      top: -2px;
+      left: -5px;
+      color: #dc2626;
+      font-size: 10px;
+    }
+
+    /* Blocos na Grade Gantt */
+    .gantt-block {
+      position: absolute;
+      top: 7px;
+      bottom: 7px;
+      border-radius: 6px;
+      padding: 4px 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      cursor: pointer;
+      z-index: 6;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.15);
+      border: 1.5px solid rgba(15, 23, 42, 0.25);
+    }
+
+    .gantt-block.selected {
+      outline: 3px solid #0f172a;
+      z-index: 9;
+    }
+
+    .gantt-block.conflict {
+      outline: 3px solid #dc2626 !important;
+      animation: pulseWarn 1.2s infinite;
+      z-index: 10;
+    }
+
+    @keyframes pulseWarn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.6); }
+      50% { box-shadow: 0 0 0 5px rgba(220, 38, 38, 0); }
+    }
+
+    .blk-perecivel { background: #bae6fd; border-color: #0284c7; }
+    .blk-urgente { background: #fecaca; border-color: #dc2626; }
+    .blk-paletizada { background: #bbf7d0; border-color: #16a34a; }
+    .blk-fracionada { background: #fde68a; border-color: #d97706; }
+
+    .wait-tail {
+      position: absolute;
+      top: 22px;
+      bottom: 22px;
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(245, 158, 11, 0.28),
+        rgba(245, 158, 11, 0.28) 5px,
+        rgba(245, 158, 11, 0.55) 5px,
+        rgba(245, 158, 11, 0.55) 10px
+      );
+      border: 1px dashed #b45309;
+      border-right: none;
+      border-radius: 4px 0 0 4px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .wait-tail.fine-exceeded {
+      background: repeating-linear-gradient(
+        45deg,
+        rgba(220, 38, 38, 0.28),
+        rgba(220, 38, 38, 0.28) 5px,
+        rgba(220, 38, 38, 0.6) 5px,
+        rgba(220, 38, 38, 0.6) 10px
+      );
+      border-color: #dc2626;
+    }
+
+    .setup-bar {
+      position: absolute;
+      top: 10px;
+      bottom: 10px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #cbd5e1,
+        #cbd5e1 4px,
+        #94a3b8 4px,
+        #94a3b8 8px
+      );
+      border: 1px solid #64748b;
+      border-radius: 4px;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: #0f172a;
+      pointer-events: none;
+    }
+
+    .maint-block {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      background: repeating-linear-gradient(
+        45deg,
+        #334155,
+        #334155 8px,
+        #475569 8px,
+        #475569 16px
+      );
+      color: #f8fafc;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      z-index: 7;
+      opacity: 0.92;
+      pointer-events: none;
+    }
+
+    .bench-ghost {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      border: 2px dashed #7c3aed;
+      background: rgba(124, 58, 237, 0.14);
+      border-radius: 6px;
+      z-index: 8;
+      pointer-events: none;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-end;
+      padding: 2px 4px;
+      font-size: 9.5px;
+      font-weight: 800;
+      color: #5b21b6;
+    }
+
+    /* ==========================================================================
+       PAINEL DIREITO: KPIs, ALERTAS E DIAGNÓSTICO
+       ========================================================================== */
+    .kpi-dark-box {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .kpi-card {
+      background: #1e293b;
+      border-radius: 6px;
+      padding: 7px 8px;
+    }
+
+    .kpi-card span.lbl {
+      display: block;
+      font-size: 10px;
+      color: #94a3b8;
+      margin-bottom: 2px;
+    }
+
+    .kpi-card strong.val {
+      font-size: 15px;
+      font-family: var(--font-mono);
+      color: #ffffff;
+    }
+
+    .kpi-card small {
+      display: block;
+      font-size: 10px;
+      color: #cbd5e1;
+      margin-top: 1px;
+    }
+
+    .alert-card {
+      border-radius: 7px;
+      padding: 8px 9px;
+      margin-bottom: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid;
+      transition: transform 0.1s;
+    }
+
+    .alert-card:hover { transform: translateX(2px); }
+    .alert-err { background: var(--red-bg); border-color: #fca5a5; color: #991b1b; }
+    .alert-warn { background: var(--amber-bg); border-color: #fcd34d; color: #92400e; }
+    .alert-ok { background: var(--green-bg); border-color: #86efac; color: #166534; cursor: default; }
+
+    .detail-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      font-size: 12px;
+    }
+
+    /* ==========================================================================
+       MODAIS E TOASTS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 840px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 { font-size: 16px; font-weight: 800; }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      font-size: 13px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .score-hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .score-ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 24px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .score-ring small { font-size: 10px; opacity: 0.9; }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pillar-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: #ffffff;
+    }
+
+    .audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .audit-table th, .audit-table td {
+      border: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .audit-table th { background: #f1f5f9; font-weight: 800; }
+
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* ==========================================================================
+       RESPONSIVIDADE
+       ========================================================================== */
+    @media (max-width: 1200px) {
+      .workspace { grid-template-columns: 300px 1fr 295px; }
+    }
+
+    @media (max-width: 960px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .pillars-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO PRINCIPAL -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">🚛</div>
+      <div>
+        <h1>Simulador de Agendamento de Docas e Prevenção de Estadia</h1>
+        <span class="sub">Logística, Armazenagem &amp; Operações de CD • Programação de Pátio, Janelas e Demurrage</span>
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <select id="scenarioSelect" class="control-select" aria-label="Cenário Operacional">
+        <option value="0">1. Turno Padrão com Gargalo na Tarde</option>
+        <option value="1">2. Pico de Perecíveis e Carga Urgente</option>
+        <option value="2">3. Atraso de Transportadoras em Cascata</option>
+        <option value="3">4. Manutenção de Doca / Capacidade Reduzida</option>
+      </select>
+      <button class="btn btn-dark" id="btnRandom">🎲 Novo Turno Aleatório</button>
+      <button class="btn btn-warning" id="btnIncident">⚡ Imprevisto de Pátio</button>
+      <button class="btn btn-purple" id="btnEvaluate">📊 Avaliar Programação</button>
+      <button class="btn btn-dark" id="btnReset">↺ Resetar</button>
+      <button class="btn btn-dark" id="btnRules">📘 Regras &amp; POP</button>
+    </div>
+  </header>
+
+  <!-- BARRA DE SIMULAÇÃO DO TURNO -->
+  <div class="sim-bar">
+    <div class="clock-cluster">
+      <div class="clock-display">
+        🕒 <span id="clockText">06:00</span>
+        <small>(Turno 06:00–18:00)</small>
+      </div>
+      <button class="btn btn-outline btn-sm" id="btnStep30">⏩ +30 min</button>
+      <button class="btn btn-outline btn-sm" id="btnNextEvent">⏭ Próximo Evento</button>
+      <button class="btn btn-success btn-sm" id="btnPlayPause">▶ Simular Turno</button>
+      <button class="btn btn-primary btn-sm" id="btnAutoSchedule" title="Aloca automaticamente todos os veículos pendentes usando a heurística de prioridade">🪄 Auto-Alocar Pendentes</button>
+    </div>
+
+    <label class="bench-toggle" title="Exibe na grade onde a programação de referência alocaria cada veículo">
+      <input type="checkbox" id="chkBenchmark" />
+      <span>🟣 Mostrar Sugestão Benchmark</span>
+    </label>
+  </div>
+
+  <!-- WORKSPACE EM 3 PAINÉIS -->
+  <main class="workspace">
+
+    <!-- PAINEL ESQUERDO: FILA DE VEÍCULOS -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🚚 Veículos &amp; Solicitações (<span id="queueCount">0/0</span>)</div>
+        <span style="font-size:10.5px; color:var(--text-muted); font-weight:700;">Arraste ou clique</span>
+      </div>
+      <div class="filter-pills" id="queueFilterPills">
+        <button class="pill-btn active" data-qf="ALL">Todos</button>
+        <button class="pill-btn" data-qf="UNSCHEDULED">Pendentes</button>
+        <button class="pill-btn" data-qf="CRITICAL">Críticos</button>
+        <button class="pill-btn" data-qf="FINE">Com Estadia</button>
+      </div>
+      <div class="panel-body" id="vehiclesList"></div>
+    </section>
+
+    <!-- PAINEL CENTRAL: GRADE VISUAL DE DOCAS (GANTT) -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📅 Grade de Programação de Docas (06:00 – 19:30)</div>
+        <span style="font-size:11px; color:var(--text-muted); font-weight:700;">Clique em qualquer célula da grade para alocar o veículo selecionado</span>
+      </div>
+
+      <!-- Barra de Ajuste Rápido do Veículo Selecionado -->
+      <div class="quick-edit-bar" id="quickEditBar"></div>
+
+      <!-- Legenda Visual -->
+      <div class="gantt-legend">
+        <span class="leg-item"><span class="leg-swatch" style="background:#bae6fd; border:1px solid #0284c7;"></span>Perecível</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#fecaca; border:1px solid #dc2626;"></span>Urgente</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#bbf7d0; border:1px solid #16a34a;"></span>Paletizada</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#fde68a; border:1px solid #d97706;"></span>Fracionada</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#94a3b8;"></span>Setup/Limpeza</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#f59e0b;"></span>Espera Pátio</span>
+        <span class="leg-item"><span class="leg-swatch" style="background:#dc2626;"></span>Estadia / Conflito</span>
+      </div>
+
+      <div class="gantt-scroll">
+        <div class="gantt-container" id="ganttContainer"></div>
+      </div>
+    </section>
+
+    <!-- PAINEL DIREITO: KPIs, ALERTAS E DETALHES -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📈 Custos, Ocupação &amp; Diagnóstico</div>
+        <span id="statusSummaryBadge" class="badge st-done">Operação Estável</span>
+      </div>
+      <div class="panel-body" id="rightPanelBody"></div>
+    </section>
+
+  </main>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- MODAL: REGRAS DE ESTADIA E POP DE DOCAS -->
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📘 Regras de Estadia, Prioridades &amp; POP de Docas</h2>
+        <button class="modal-close" data-close="rulesModal">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <h3 style="font-size:14px; margin-bottom:4px;">1. Como funciona o Cálculo de Estadia (Demurrage Rodoviário)</h3>
+          <p>O relógio de permanência do veículo no CD inicia na <strong>Chegada Real no Pátio</strong> (ou na janela agendada, se o caminhão chegou adiantado e aguardou voluntariamente) e encerra na <strong>Saída da Doca</strong> (fim da operação):</p>
+          <div style="background:#f8fafc; border:1px solid var(--border); border-left:4px solid #2563eb; padding:8px 10px; border-radius:6px; font-family:var(--font-mono); font-size:12px; margin-top:6px;">
+            Permanência Total = Hora Saída Doca − Hora Chegada Válida<br/>
+            Tempo Excedente = max(0, Permanência Total − Carência)<br/>
+            Multa de Estadia = (Tempo Excedente / 60) × Taxa Horária (R$/h)
+          </div>
+          <p style="font-size:12px; color:var(--text-muted); margin-top:4px;">* Mesmo que a operação de doca demore 60 min, se o caminhão ficou 90 min esperando no pátio (total 150 min) e sua carência era de 120 min, o CD paga 30 min de estadia!</p>
+        </div>
+
+        <div>
+          <h3 style="font-size:14px; margin-bottom:4px;">2. Perfis de Doca e Compatibilidade</h3>
+          <ul style="padding-left:18px; display:flex; flex-direction:column; gap:4px;">
+            <li><strong>Doca Descarga:</strong> Exclusiva para recebimento de fornecedores (operações de <em>Descarga</em>).</li>
+            <li><strong>Doca Carregamento:</strong> Exclusiva para expedição de pedidos (operações de <em>Carregamento</em>).</li>
+            <li><strong>Doca Polivalente / Reversa:</strong> Aceita tanto <em>Descarga</em> quanto <em>Carregamento</em>, ideal para absorver picos ou cargas urgentes.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 style="font-size:14px; margin-bottom:4px;">3. Setup / Preparação de Doca entre Operações</h3>
+          <p>Não é permitido colar dois caminhões sem intervalo técnico para saída do veículo anterior, conferência de lacre e limpeza:</p>
+          <ul style="padding-left:18px; margin-top:4px;">
+            <li><strong>Intervalo padrão:</strong> <code>15 minutos</code> entre quaisquer duas operações na mesma doca.</li>
+            <li><strong>Troca envolvendo Carga Perecível / Cadeia Fria:</strong> exige <code>30 minutos</code> de higienização e pré-resfriamento da doca.</li>
+          </ul>
+        </div>
+
+        <div>
+          <h3 style="font-size:14px; margin-bottom:4px;">4. Matriz de Priorização no Pátio</h3>
+          <table class="audit-table">
+            <thead>
+              <tr>
+                <th>Tipo de Carga</th>
+                <th>Prioridade</th>
+                <th>Risco Operacional</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>❄️ <strong>Perecível / Cadeia Fria</strong></td>
+                <td>Máxima (P1)</td>
+                <td>Quebra de cadeia fria e perda de produto se retida no pátio + multa alta.</td>
+              </tr>
+              <tr>
+                <td>🚨 <strong>Urgente / Cliente Crítico</strong></td>
+                <td>Alta (P2)</td>
+                <td>Multa contratual de SLA (R$ 250 fixo se sair após a janela limite).</td>
+              </tr>
+              <tr>
+                <td>📦 <strong>Fracionada / Solta</strong></td>
+                <td>Média (P3)</td>
+                <td>Operação mais longa (75–105 min); se mal posicionada, trava a doca no horário de pico.</td>
+              </tr>
+              <tr>
+                <td>🧱 <strong>Paletizada Padrão</strong></td>
+                <td>Normal (P4)</td>
+                <td>Descarga/carga rápida (45–60 min) e maior carência de estadia; boa para preencher lacunas.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="rulesModal">Entendi, voltar às Docas</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RELATÓRIO FINAL DE AVALIAÇÃO -->
+  <div class="modal-backdrop" id="evalModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📊 Relatório Final de Avaliação — Programação de Docas</h2>
+        <button class="modal-close" data-close="evalModal">&times;</button>
+      </div>
+      <div class="modal-body" id="evalModalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close="evalModal">Ajustar Programação</button>
+        <button class="btn btn-primary" id="btnNextScenario">Próximo Cenário →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. CONSTANTES DO TURNO E UTILITÁRIOS DE TEMPO
+       ========================================================================== */
+    const SHIFT_START = 6 * 60;      // 06:00 (360 min)
+    const SHIFT_END = 18 * 60;       // 18:00 (1080 min)
+    const GRID_END = 19 * 60 + 30;   // 19:30 (1170 min — inclui hora extra)
+    const SLOT_MIN = 15;             // Blocos de 15 minutos
+    const TOTAL_SLOTS = (GRID_END - SHIFT_START) / SLOT_MIN; // 54 slots
+    const SLA_PENALTY_URGENT = 250;  // Multa SLA carga urgente/perecível atrasada
+
+    function parseTime(str) {
+      const [h, m] = str.split(":").map(Number);
+      return h * 60 + m;
+    }
+
+    function formatTime(mins) {
+      const total = Math.max(0, Math.round(mins));
+      const h = Math.floor(total / 60) % 24;
+      const m = total % 60;
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function snap15(mins) {
+      return Math.round(mins / 15) * 15;
+    }
+
+    function fmtBRL(val) {
+      return val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    /* ==========================================================================
+       2. CENÁRIOS PEDAGÓGICOS PRONTOS (4 CENÁRIOS PROGRESSIVOS)
+       ========================================================================== */
+    const SCENARIOS = [
+      {
+        title: "1. Turno Padrão com Gargalo na Tarde",
+        docks: [
+          { id: "D1", name: "Doca 01", type: "Descarga", blocks: [] },
+          { id: "D2", name: "Doca 02", type: "Carregamento", blocks: [] },
+          { id: "D3", name: "Doca 03", type: "Polivalente", blocks: [] }
+        ],
+        vehicles: [
+          { id: "V1", plate: "ABC-1024", carrier: "TransSul", op: "Descarga", cargo: "Paletizada", windowStart: "06:30", windowEnd: "08:30", arrival: "06:30", duration: 60, graceMin: 120, ratePerHour: 160 },
+          { id: "V2", plate: "DEF-2048", carrier: "RodoNorte", op: "Descarga", cargo: "Fracionada", windowStart: "07:00", windowEnd: "09:30", arrival: "07:00", duration: 90, graceMin: 120, ratePerHour: 180 },
+          { id: "V3", plate: "GHI-3090", carrier: "ExpressoBR", op: "Carregamento", cargo: "Paletizada", windowStart: "08:00", windowEnd: "10:00", arrival: "08:00", duration: 60, graceMin: 120, ratePerHour: 150 },
+          { id: "V4", plate: "JKL-4112", carrier: "FrioLog", op: "Descarga", cargo: "Perecível", windowStart: "10:00", windowEnd: "11:30", arrival: "10:00", duration: 45, graceMin: 60, ratePerHour: 280 },
+          { id: "V5", plate: "MNO-5220", carrier: "CargoMax", op: "Carregamento", cargo: "Urgente", windowStart: "13:00", windowEnd: "14:30", arrival: "13:00", duration: 60, graceMin: 75, ratePerHour: 240 },
+          { id: "V6", plate: "PQR-6331", carrier: "VeloTrans", op: "Descarga", cargo: "Paletizada", windowStart: "13:15", windowEnd: "15:15", arrival: "13:15", duration: 60, graceMin: 120, ratePerHour: 170 },
+          { id: "V7", plate: "STU-7445", carrier: "AliançaLog", op: "Descarga", cargo: "Fracionada", windowStart: "13:30", windowEnd: "16:00", arrival: "13:30", duration: 90, graceMin: 105, ratePerHour: 190 },
+          { id: "V8", plate: "VWX-8559", carrier: "RápidoSul", op: "Carregamento", cargo: "Paletizada", windowStart: "14:00", windowEnd: "16:30", arrival: "14:00", duration: 60, graceMin: 120, ratePerHour: 160 }
+        ]
+      },
+      {
+        title: "2. Pico de Perecíveis e Carga Urgente",
+        docks: [
+          { id: "D1", name: "Doca 01", type: "Descarga", blocks: [] },
+          { id: "D2", name: "Doca 02", type: "Carregamento", blocks: [] },
+          { id: "D3", name: "Doca 03", type: "Polivalente", blocks: [] }
+        ],
+        vehicles: [
+          { id: "V1", plate: "FRG-1101", carrier: "PolarExpress", op: "Descarga", cargo: "Perecível", windowStart: "06:30", windowEnd: "08:00", arrival: "06:30", duration: 45, graceMin: 60, ratePerHour: 300 },
+          { id: "V2", plate: "FRG-1102", carrier: "GelatoLog", op: "Descarga", cargo: "Perecível", windowStart: "06:45", windowEnd: "08:15", arrival: "06:45", duration: 45, graceMin: 60, ratePerHour: 300 },
+          { id: "V3", plate: "PLT-2205", carrier: "TransVerde", op: "Descarga", cargo: "Paletizada", windowStart: "06:30", windowEnd: "09:30", arrival: "06:30", duration: 75, graceMin: 150, ratePerHour: 140 },
+          { id: "V4", plate: "URG-3308", carrier: "AirRoad", op: "Carregamento", cargo: "Urgente", windowStart: "08:30", windowEnd: "10:00", arrival: "08:30", duration: 45, graceMin: 60, ratePerHour: 260 },
+          { id: "V5", plate: "FRC-4410", carrier: "MegaCarga", op: "Carregamento", cargo: "Fracionada", windowStart: "08:15", windowEnd: "11:00", arrival: "08:15", duration: 90, graceMin: 135, ratePerHour: 160 },
+          { id: "V6", plate: "FRG-5512", carrier: "FrioSul", op: "Carregamento", cargo: "Perecível", windowStart: "11:00", windowEnd: "12:30", arrival: "11:00", duration: 45, graceMin: 60, ratePerHour: 310 },
+          { id: "V7", plate: "URG-6619", carrier: "CriticoTrans", op: "Descarga", cargo: "Urgente", windowStart: "13:00", windowEnd: "14:30", arrival: "13:00", duration: 60, graceMin: 75, ratePerHour: 250 },
+          { id: "V8", plate: "PLT-7721", carrier: "RodoBrasil", op: "Carregamento", cargo: "Paletizada", windowStart: "14:30", windowEnd: "17:00", arrival: "14:30", duration: 60, graceMin: 120, ratePerHour: 150 }
+        ]
+      },
+      {
+        title: "3. Atraso de Transportadoras em Cascata",
+        docks: [
+          { id: "D1", name: "Doca 01", type: "Descarga", blocks: [] },
+          { id: "D2", name: "Doca 02", type: "Descarga", blocks: [] },
+          { id: "D3", name: "Doca 03", type: "Carregamento", blocks: [] },
+          { id: "D4", name: "Doca 04", type: "Polivalente", blocks: [] }
+        ],
+        vehicles: [
+          { id: "V1", plate: "ATR-1010", carrier: "TransSerra (Atrasou 60m)", op: "Descarga", cargo: "Paletizada", windowStart: "07:00", windowEnd: "09:00", arrival: "08:00", duration: 60, graceMin: 90, ratePerHour: 190 },
+          { id: "V2", plate: "ATR-2020", carrier: "ViaNorte (Atrasou 45m)", op: "Descarga", cargo: "Perecível", windowStart: "07:30", windowEnd: "09:15", arrival: "08:15", duration: 45, graceMin: 60, ratePerHour: 290 },
+          { id: "V3", plate: "PON-3030", carrier: "PontualLog", op: "Descarga", cargo: "Fracionada", windowStart: "08:00", windowEnd: "10:30", arrival: "08:00", duration: 90, graceMin: 120, ratePerHour: 170 },
+          { id: "V4", plate: "EXP-4040", carrier: "SulExpress", op: "Carregamento", cargo: "Urgente", windowStart: "09:30", windowEnd: "11:00", arrival: "09:30", duration: 60, graceMin: 75, ratePerHour: 250 },
+          { id: "V5", plate: "EXP-5050", carrier: "RodoLeste", op: "Carregamento", cargo: "Paletizada", windowStart: "09:45", windowEnd: "12:00", arrival: "09:45", duration: 60, graceMin: 120, ratePerHour: 160 },
+          { id: "V6", plate: "ATR-6060", carrier: "CargoOeste (Atrasou 75m)", op: "Carregamento", cargo: "Urgente", windowStart: "11:30", windowEnd: "13:30", arrival: "12:45", duration: 60, graceMin: 60, ratePerHour: 270 },
+          { id: "V7", plate: "PON-7070", carrier: "TransVale", op: "Descarga", cargo: "Paletizada", windowStart: "13:00", windowEnd: "15:00", arrival: "13:00", duration: 60, graceMin: 120, ratePerHour: 170 },
+          { id: "V8", plate: "PON-8080", carrier: "BrasilFretes", op: "Carregamento", cargo: "Fracionada", windowStart: "14:00", windowEnd: "16:30", arrival: "14:00", duration: 75, graceMin: 105, ratePerHour: 180 },
+          { id: "V9", plate: "URG-9090", carrier: "FrioRápido", op: "Descarga", cargo: "Perecível", windowStart: "15:00", windowEnd: "16:30", arrival: "15:00", duration: 45, graceMin: 60, ratePerHour: 300 }
+        ]
+      },
+      {
+        title: "4. Manutenção de Doca / Capacidade Reduzida",
+        docks: [
+          { id: "D1", name: "Doca 01", type: "Descarga", blocks: [{ start: "09:00", end: "12:30", reason: "Manutenção Niveladora" }] },
+          { id: "D2", name: "Doca 02", type: "Carregamento", blocks: [] },
+          { id: "D3", name: "Doca 03", type: "Polivalente", blocks: [{ start: "14:00", end: "16:00", reason: "Aferição Balança" }] }
+        ],
+        vehicles: [
+          { id: "V1", plate: "MNT-101", carrier: "AlfaTrans", op: "Descarga", cargo: "Paletizada", windowStart: "06:30", windowEnd: "08:30", arrival: "06:30", duration: 60, graceMin: 120, ratePerHour: 170 },
+          { id: "V2", plate: "MNT-102", carrier: "FrioMais", op: "Descarga", cargo: "Perecível", windowStart: "09:15", windowEnd: "10:45", arrival: "09:15", duration: 45, graceMin: 60, ratePerHour: 310 },
+          { id: "V3", plate: "MNT-103", carrier: "BetaCarga", op: "Descarga", cargo: "Fracionada", windowStart: "09:30", windowEnd: "12:00", arrival: "09:30", duration: 75, graceMin: 105, ratePerHour: 190 },
+          { id: "V4", plate: "MNT-104", carrier: "GamaLog", op: "Carregamento", cargo: "Urgente", windowStart: "09:30", windowEnd: "11:15", arrival: "09:30", duration: 60, graceMin: 75, ratePerHour: 250 },
+          { id: "V5", plate: "MNT-105", carrier: "DeltaExpress", op: "Carregamento", cargo: "Paletizada", windowStart: "11:00", windowEnd: "13:00", arrival: "11:00", duration: 60, graceMin: 120, ratePerHour: 160 },
+          { id: "V6", plate: "MNT-106", carrier: "EpsilonSul", op: "Descarga", cargo: "Urgente", windowStart: "14:00", windowEnd: "15:45", arrival: "14:00", duration: 60, graceMin: 75, ratePerHour: 260 },
+          { id: "V7", plate: "MNT-107", carrier: "ZetaFretes", op: "Carregamento", cargo: "Fracionada", windowStart: "14:15", windowEnd: "16:45", arrival: "14:15", duration: 75, graceMin: 105, ratePerHour: 180 }
+        ]
+      }
+    ];
+
+    /* ==========================================================================
+       3. ESTADO GLOBAL DA APLICAÇÃO
+       ========================================================================== */
+    const state = {
+      scenarioIndex: 0,
+      docks: [],
+      vehicles: [],
+      benchmarkMap: {},      // { vehicleId: { dockId, startMin } }
+      showBenchmark: false,
+      selectedVehicleId: null,
+      queueFilter: "ALL",
+      currentTime: SHIFT_START,
+      playing: false,
+      playTimer: null,
+      draggedVehicleId: null
+    };
+
+    /* ==========================================================================
+       4. MOTOR DE REGRAS (COMPATIBILIDADE, SETUP, CONFLITOS E ESTADIA)
+       ========================================================================== */
+    function isDockCompatible(dock, vehicle) {
+      if (dock.type === "Polivalente") return true;
+      return dock.type === vehicle.op;
+    }
+
+    function getRequiredSetupMin(prevVehicle, nextVehicle) {
+      if (!prevVehicle) return 0;
+      if (prevVehicle.cargo === "Perecível" || nextVehicle.cargo === "Perecível") {
+        return 30; // Higienização e pré-resfriamento obrigatórios
+      }
+      return 15; // Intervalo operacional padrão
+    }
+
+    // Analisa todas as operações agendadas em cada doca e calcula métricas de cada veículo
+    function analyzeSchedule(vehiclesList, docksList, refClockMin) {
+      const analysis = {}; // { vId: { ... } }
+      const dockSchedules = {}; // { dockId: [ { vehicle, startMin, endMin, setupBefore, conflict, incompatible, maintOverlap } ] }
+
+      for (const d of docksList) {
+        dockSchedules[d.id] = [];
+      }
+
+      // Agrupa e ordena veículos agendados por doca e horário de início
+      for (const v of vehiclesList) {
+        if (v.dockId && v.startMin !== null) {
+          dockSchedules[v.dockId].push({
+            vehicle: v,
+            startMin: v.startMin,
+            endMin: v.startMin + v.duration,
+            setupBefore: 0,
+            conflict: false,
+            incompatible: false,
+            maintOverlap: false
+          });
+        }
+      }
+
+      for (const d of docksList) {
+        const list = dockSchedules[d.id].sort((a, b) => a.startMin - b.startMin);
+        for (let i = 0; i < list.length; i++) {
+          const cur = list[i];
+          const prev = i > 0 ? list[i - 1] : null;
+          cur.incompatible = !isDockCompatible(d, cur.vehicle);
+
+          if (prev) {
+            cur.setupBefore = getRequiredSetupMin(prev.vehicle, cur.vehicle);
+            const earliestAllowed = prev.endMin + cur.setupBefore;
+            if (cur.startMin < earliestAllowed) {
+              cur.conflict = true;
+              prev.conflict = true;
+            }
+          }
+
+          // Verifica sobreposição com bloqueios de manutenção da doca
+          for (const blk of d.blocks) {
+            const bStart = parseTime(blk.start);
+            const bEnd = parseTime(blk.end);
+            if (cur.startMin < bEnd && cur.endMin > bStart) {
+              cur.maintOverlap = true;
+              cur.conflict = true;
+            }
+          }
+        }
+      }
+
+      // Calcula permanência, estadia e status de cada veículo
+      for (const v of vehiclesList) {
+        const arrivalMin = parseTime(v.arrival);
+        const winStartMin = parseTime(v.windowStart);
+        const winEndMin = parseTime(v.windowEnd);
+        const validStartRef = Math.max(arrivalMin, winStartMin);
+
+        if (v.dockId && v.startMin !== null) {
+          const item = dockSchedules[v.dockId].find(x => x.vehicle.id === v.id);
+          const endMin = item.endMin;
+          const waitMin = Math.max(0, v.startMin - arrivalMin);
+          const totalStayMin = Math.max(0, endMin - validStartRef);
+          const excessMin = Math.max(0, totalStayMin - v.graceMin);
+          const projectedDemurrage = (excessMin / 60) * v.ratePerHour;
+
+          // Estadia já incorrida até o relógio atual da simulação
+          const elapsedStayNow = refClockMin > validStartRef
+            ? Math.max(0, Math.min(refClockMin, endMin) - validStartRef)
+            : 0;
+          const excessNow = Math.max(0, elapsedStayNow - v.graceMin);
+          const realizedDemurrage = (excessNow / 60) * v.ratePerHour;
+
+          const windowMet = endMin <= winEndMin;
+          const isCritical = (v.cargo === "Perecível" || v.cargo === "Urgente");
+          const slaPenalty = (isCritical && !windowMet) ? SLA_PENALTY_URGENT : 0;
+
+          let simStatus = "Agendado";
+          if (refClockMin >= endMin) simStatus = "Concluído";
+          else if (refClockMin >= v.startMin) simStatus = "Em Operação";
+          else if (refClockMin >= arrivalMin) simStatus = "No Pátio";
+
+          analysis[v.id] = {
+            scheduled: true,
+            dockId: v.dockId,
+            startMin: v.startMin,
+            endMin,
+            setupBefore: item.setupBefore,
+            conflict: item.conflict,
+            incompatible: item.incompatible,
+            maintOverlap: item.maintOverlap,
+            arrivalMin,
+            winEndMin,
+            waitMin,
+            totalStayMin,
+            excessMin,
+            projectedDemurrage,
+            realizedDemurrage,
+            windowMet,
+            isCritical,
+            slaPenalty,
+            simStatus
+          };
+        } else {
+          // Veículo ainda não agendado na grade
+          const waitNow = refClockMin > arrivalMin ? (refClockMin - arrivalMin) : 0;
+          const stayNow = refClockMin > validStartRef ? (refClockMin - validStartRef) : 0;
+          const excessNow = Math.max(0, stayNow - v.graceMin);
+          const realizedDemurrage = (excessNow / 60) * v.ratePerHour;
+
+          // Projeção se ficasse parado até o fim do turno (18:00)
+          const stayEndShift = Math.max(0, SHIFT_END - validStartRef);
+          const excessEndShift = Math.max(0, stayEndShift - v.graceMin);
+          const projectedDemurrage = (excessEndShift / 60) * v.ratePerHour;
+
+          const isCritical = (v.cargo === "Perecível" || v.cargo === "Urgente");
+
+          analysis[v.id] = {
+            scheduled: false,
+            dockId: null,
+            startMin: null,
+            endMin: null,
+            setupBefore: 0,
+            conflict: false,
+            incompatible: false,
+            maintOverlap: false,
+            arrivalMin,
+            winEndMin,
+            waitMin: waitNow,
+            totalStayMin: stayNow,
+            excessMin: excessNow,
+            projectedDemurrage,
+            realizedDemurrage,
+            windowMet: false,
+            isCritical,
+            slaPenalty: isCritical ? SLA_PENALTY_URGENT : 0,
+            simStatus: refClockMin >= arrivalMin ? "No Pátio (Sem Doca)" : "Aguardando"
+          };
+        }
+      }
+
+      return { analysis, dockSchedules };
+    }
+
+    /* ==========================================================================
+       5. HEURÍSTICA DE REFERÊNCIA (BENCHMARK / AUTO-ALOCAÇÃO)
+       ========================================================================== */
+    function computeHeuristicSchedule(vehiclesList, docksList) {
+      // Ordena por prioridade: Perecível (1) > Urgente (2) > Menor carência/janela (3)
+      const prioScore = (v) => {
+        if (v.cargo === "Perecível") return 1;
+        if (v.cargo === "Urgente") return 2;
+        if (v.cargo === "Fracionada") return 3;
+        return 4;
+      };
+
+      const sorted = [...vehiclesList].sort((a, b) => {
+        const pa = prioScore(a), pb = prioScore(b);
+        if (pa !== pb) return pa - pb;
+        return parseTime(a.arrival) - parseTime(b.arrival);
+      });
+
+      const tempVehicles = vehiclesList.map(v => ({ ...v, dockId: null, startMin: null }));
+      const resultMap = {};
+
+      for (const target of sorted) {
+        const v = tempVehicles.find(x => x.id === target.id);
+        const arrMin = parseTime(v.arrival);
+        let bestChoice = null;
+        let bestCost = Infinity;
+
+        for (const d of docksList) {
+          if (!isDockCompatible(d, v)) continue;
+
+          // Testa todos os slots possíveis a partir da chegada até 18:30
+          for (let t = arrMin; t <= GRID_END - v.duration; t += SLOT_MIN) {
+            const existing = tempVehicles.filter(x => x.dockId === d.id && x.startMin !== null);
+            let valid = true;
+
+            // Checa manutenção
+            for (const blk of d.blocks) {
+              if (t < parseTime(blk.end) && (t + v.duration) > parseTime(blk.start)) {
+                valid = false;
+                break;
+              }
+            }
+            if (!valid) continue;
+
+            // Checa conflito + setup com operações já alocadas na doca
+            for (const ex of existing) {
+              const exEnd = ex.startMin + ex.duration;
+              const setupAfterEx = getRequiredSetupMin(ex, v);
+              const setupBeforeEx = getRequiredSetupMin(v, ex);
+              if (t < exEnd + setupAfterEx && (t + v.duration + setupBeforeEx) > ex.startMin) {
+                valid = false;
+                break;
+              }
+            }
+            if (!valid) continue;
+
+            // Avalia custo desta posição (estadia + atraso de janela + preferência por doca dedicada)
+            const validStartRef = Math.max(arrMin, parseTime(v.windowStart));
+            const stay = (t + v.duration) - validStartRef;
+            const excess = Math.max(0, stay - v.graceMin);
+            const fine = (excess / 60) * v.ratePerHour;
+            const latePenalty = (t + v.duration) > parseTime(v.windowEnd) ? 180 : 0;
+            const polyPenalty = d.type === "Polivalente" ? 8 : 0; // Reserva polivalente se houver dedicada livre
+            const score = fine * 10 + latePenalty + (t - arrMin) * 0.5 + polyPenalty;
+
+            if (score < bestCost) {
+              bestCost = score;
+              bestChoice = { dockId: d.id, startMin: t };
+            }
+            break; // Primeiro horário livre na doca já é o melhor para esta doca
+          }
+        }
+
+        if (bestChoice) {
+          v.dockId = bestChoice.dockId;
+          v.startMin = bestChoice.startMin;
+          resultMap[v.id] = bestChoice;
+        }
+      }
+
+      return resultMap;
+    }
+
+    /* ==========================================================================
+       6. CARREGAMENTO DE CENÁRIOS, ALEATÓRIO E IMPREVISTOS
+       ========================================================================== */
+    function loadScenario(index) {
+      stopPlayback();
+      state.scenarioIndex = index;
+      const sc = SCENARIOS[index];
+      state.docks = JSON.parse(JSON.stringify(sc.docks));
+      state.vehicles = sc.vehicles.map(v => ({
+        ...JSON.parse(JSON.stringify(v)),
+        dockId: null,
+        startMin: null
+      }));
+      state.benchmarkMap = computeHeuristicSchedule(state.vehicles, state.docks);
+      state.selectedVehicleId = state.vehicles[0].id;
+      state.currentTime = SHIFT_START;
+      renderAll();
+    }
+
+    function generateRandomShift() {
+      stopPlayback();
+      const carriers = ["TransSul", "RodoNorte", "FrioLog", "ExpressoBR", "CargoMax", "VeloTrans", "SulExpress", "BrasilFretes"];
+      const cargos = ["Paletizada", "Paletizada", "Fracionada", "Perecível", "Urgente"];
+      const docks = [
+        { id: "D1", name: "Doca 01", type: "Descarga", blocks: [] },
+        { id: "D2", name: "Doca 02", type: "Carregamento", blocks: [] },
+        { id: "D3", name: "Doca 03", type: "Polivalente", blocks: [] }
+      ];
+
+      const count = 8;
+      const vehicles = [];
+      for (let i = 0; i < count; i++) {
+        const cargo = cargos[Math.floor(Math.random() * cargos.length)];
+        const op = i % 2 === 0 ? "Descarga" : "Carregamento";
+        const arrSlot = 2 + Math.floor(Math.random() * 34); // Entre 06:30 e 14:30
+        const arrMin = SHIFT_START + arrSlot * 15;
+        const duration = cargo === "Perecível" ? 45 : cargo === "Fracionada" ? 90 : 60;
+        const graceMin = cargo === "Perecível" ? 60 : cargo === "Urgente" ? 75 : 120;
+        const ratePerHour = cargo === "Perecível" ? 290 : cargo === "Urgente" ? 250 : 170;
+
+        vehicles.push({
+          id: `V${i + 1}`,
+          plate: `RND-${101 + i * 11}`,
+          carrier: carriers[i % carriers.length],
+          op,
+          cargo,
+          windowStart: formatTime(arrMin),
+          windowEnd: formatTime(arrMin + duration + 60),
+          arrival: formatTime(arrMin),
+          duration,
+          graceMin,
+          ratePerHour,
+          dockId: null,
+          startMin: null
+        });
+      }
+
+      state.docks = docks;
+      state.vehicles = vehicles;
+      state.benchmarkMap = computeHeuristicSchedule(state.vehicles, state.docks);
+      state.selectedVehicleId = vehicles[0].id;
+      state.currentTime = SHIFT_START;
+      renderAll();
+      showToast("🎲 Novo turno aleatório gerado com 8 veículos!");
+    }
+
+    function triggerYardIncident() {
+      const r = Math.random();
+      if (r < 0.38) {
+        // Atraso de veículo ainda não concluído
+        const candidates = state.vehicles.filter(v => (v.startMin === null || v.startMin > state.currentTime));
+        if (candidates.length > 0) {
+          const v = candidates[Math.floor(Math.random() * candidates.length)];
+          const newArr = Math.min(SHIFT_END - 60, parseTime(v.arrival) + 45);
+          v.arrival = formatTime(newArr);
+          if (v.startMin !== null && v.startMin < newArr) {
+            v.startMin = newArr;
+          }
+          state.benchmarkMap = computeHeuristicSchedule(state.vehicles, state.docks);
+          renderAll();
+          showToast(`⚡ Imprevisto: ${v.plate} (${v.carrier}) atrasou 45 min na rodovia! Nova chegada: ${v.arrival}.`);
+          return;
+        }
+      }
+
+      if (r < 0.72) {
+        // Carga desorganizada aumenta duração em +30 min
+        const candidates = state.vehicles.filter(v => v.duration <= 90);
+        const v = candidates[Math.floor(Math.random() * candidates.length)];
+        v.duration += 30;
+        state.benchmarkMap = computeHeuristicSchedule(state.vehicles, state.docks);
+        renderAll();
+        showToast(`⚡ Imprevisto: Carga solta/desorganizada em ${v.plate}! Tempo de doca subiu +30 min (agora ${v.duration} min).`);
+        return;
+      }
+
+      // Interdição temporária de 90 min em uma doca
+      const dock = state.docks[Math.floor(Math.random() * state.docks.length)];
+      const blkStart = Math.min(SHIFT_END - 120, Math.max(state.currentTime + 30, 10 * 60));
+      const blkEnd = blkStart + 90;
+      dock.blocks.push({
+        start: formatTime(blkStart),
+        end: formatTime(blkEnd),
+        reason: "Manutenção Emergencial"
+      });
+      state.benchmarkMap = computeHeuristicSchedule(state.vehicles, state.docks);
+      renderAll();
+      showToast(`⚡ Imprevisto: ${dock.name} interditada das ${formatTime(blkStart)} às ${formatTime(blkEnd)} para reparo!`);
+    }
+
+    /* ==========================================================================
+       7. AÇÕES DE ALOCAÇÃO E AJUSTE NA GRADE
+       ========================================================================== */
+    function assignVehicleToSlot(vehicleId, dockId, startMin) {
+      const v = state.vehicles.find(x => x.id === vehicleId);
+      const d = state.docks.find(x => x.id === dockId);
+      if (!v || !d) return;
+
+      const arrMin = parseTime(v.arrival);
+      const clampedStart = Math.max(arrMin, Math.min(GRID_END - v.duration, snap15(startMin)));
+
+      v.dockId = dockId;
+      v.startMin = clampedStart;
+      state.selectedVehicleId = v.id;
+
+      if (clampedStart > arrMin && startMin < arrMin) {
+        showToast(`ℹ️ ${v.plate} só chega às ${v.arrival}; alocado no horário de chegada.`);
+      }
+      renderAll();
+    }
+
+    function nudgeSelectedVehicle(deltaMin) {
+      const v = state.vehicles.find(x => x.id === state.selectedVehicleId);
+      if (!v || !v.dockId || v.startMin === null) return;
+      assignVehicleToSlot(v.id, v.dockId, v.startMin + deltaMin);
+    }
+
+    function changeSelectedVehicleDock(newDockId) {
+      const v = state.vehicles.find(x => x.id === state.selectedVehicleId);
+      if (!v) return;
+      const start = v.startMin !== null ? v.startMin : parseTime(v.arrival);
+      assignVehicleToSlot(v.id, newDockId, start);
+    }
+
+    function unscheduleVehicle(vehicleId) {
+      const v = state.vehicles.find(x => x.id === vehicleId);
+      if (!v) return;
+      v.dockId = null;
+      v.startMin = null;
+      renderAll();
+    }
+
+    function autoSchedulePending() {
+      const plan = computeHeuristicSchedule(state.vehicles, state.docks);
+      let count = 0;
+      for (const v of state.vehicles) {
+        if (!v.dockId && plan[v.id]) {
+          v.dockId = plan[v.id].dockId;
+          v.startMin = plan[v.id].startMin;
+          count++;
+        }
+      }
+      renderAll();
+      showToast(count > 0
+        ? `🪄 ${count} veículo(s) pendente(s) alocado(s) pela heurística de prioridade!`
+        : "ℹ️ Todos os veículos já estão alocados na grade.");
+    }
+
+    /* ==========================================================================
+       8. CONTROLE DE TEMPO DO TURNO
+       ========================================================================== */
+    function advanceTime(mins) {
+      state.currentTime = Math.min(SHIFT_END, state.currentTime + mins);
+      if (state.currentTime >= SHIFT_END) {
+        stopPlayback();
+        showToast("🏁 Turno encerrado (18:00)! Clique em 'Avaliar Programação' para ver o relatório.");
+      }
+      renderAll();
+    }
+
+    function jumpToNextEvent() {
+      const events = [SHIFT_END];
+      for (const v of state.vehicles) {
+        const arr = parseTime(v.arrival);
+        if (arr > state.currentTime) events.push(arr);
+        if (v.startMin !== null) {
+          if (v.startMin > state.currentTime) events.push(v.startMin);
+          if (v.startMin + v.duration > state.currentTime) events.push(v.startMin + v.duration);
+        }
+      }
+      const next = Math.min(...events);
+      advanceTime(Math.max(15, next - state.currentTime));
+    }
+
+    function stopPlayback() {
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+      }
+      state.playing = false;
+      const btn = document.getElementById("btnPlayPause");
+      if (btn) btn.textContent = "▶ Simular Turno";
+    }
+
+    function togglePlayback() {
+      if (state.playing) {
+        stopPlayback();
+        return;
+      }
+      if (state.currentTime >= SHIFT_END) {
+        state.currentTime = SHIFT_START;
+      }
+      state.playing = true;
+      document.getElementById("btnPlayPause").textContent = "⏸ Pausar";
+      state.playTimer = setInterval(() => {
+        if (state.currentTime >= SHIFT_END) {
+          stopPlayback();
+          openEvaluationModal();
+        } else {
+          advanceTime(15);
+        }
+      }, 450);
+    }
+
+    /* ==========================================================================
+       9. RENDERIZAÇÃO DA INTERFACE
+       ========================================================================== */
+    function renderAll() {
+      const { analysis, dockSchedules } = analyzeSchedule(state.vehicles, state.docks, state.currentTime);
+      document.getElementById("clockText").textContent = formatTime(state.currentTime);
+      renderVehiclesList(analysis);
+      renderQuickEditBar(analysis);
+      renderGantt(analysis, dockSchedules);
+      renderRightPanel(analysis, dockSchedules);
+    }
+
+    function renderVehiclesList(analysis) {
+      const scheduledCount = state.vehicles.filter(v => v.dockId !== null).length;
+      document.getElementById("queueCount").textContent = `${scheduledCount}/${state.vehicles.length}`;
+
+      const filtered = state.vehicles.filter(v => {
+        const a = analysis[v.id];
+        if (state.queueFilter === "UNSCHEDULED") return !a.scheduled;
+        if (state.queueFilter === "CRITICAL") return a.isCritical;
+        if (state.queueFilter === "FINE") return a.projectedDemurrage > 0 || a.realizedDemurrage > 0;
+        return true;
+      });
+
+      const list = document.getElementById("vehiclesList");
+      if (filtered.length === 0) {
+        list.innerHTML = `<div style="text-align:center; padding:20px; color:var(--text-light); font-size:12px;">Nenhum veículo neste filtro.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(v => {
+        const a = analysis[v.id];
+        const isSel = v.id === state.selectedVehicleId;
+        const cargoCls =
+          v.cargo === "Perecível" ? "cargo-perecivel" :
+          v.cargo === "Urgente" ? "cargo-urgente" :
+          v.cargo === "Fracionada" ? "cargo-fracionada" : "cargo-paletizada";
+        const cargoIcon = v.cargo === "Perecível" ? "❄️ " : v.cargo === "Urgente" ? "🚨 " : "";
+        const opCls = v.op === "Descarga" ? "op-descarga" : "op-carregamento";
+
+        let stBadge = `<span class="badge st-unscheduled">Pendente</span>`;
+        if (a.projectedDemurrage > 0) stBadge = `<span class="badge st-fine">Estadia: ${fmtBRL(a.projectedDemurrage)}</span>`;
+        else if (a.simStatus === "Concluído") stBadge = `<span class="badge st-done">Concluído ✓</span>`;
+        else if (a.scheduled) stBadge = `<span class="badge st-dock">${a.dockId} • ${formatTime(a.startMin)}</span>`;
+
+        return `
+          <div class="truck-card ${isSel ? "selected" : ""} ${a.projectedDemurrage > 0 ? "has-demurrage" : ""}"
+               draggable="true"
+               ondragstart="state.draggedVehicleId='${v.id}'; state.selectedVehicleId='${v.id}';"
+               onclick="state.selectedVehicleId='${v.id}'; renderAll();">
+            <div class="truck-top">
+              <div>
+                <span class="plate-tag">${v.plate}</span>
+                <strong style="font-size:12px; margin-left:4px;">${v.carrier}</strong>
+              </div>
+              ${stBadge}
+            </div>
+
+            <div style="display:flex; gap:5px; flex-wrap:wrap; margin-top:3px;">
+              <span class="badge ${opCls}">${v.op}</span>
+              <span class="badge ${cargoCls}">${cargoIcon}${v.cargo}</span>
+            </div>
+
+            <div class="truck-specs">
+              <div>🕒 Janela: <strong>${v.windowStart}–${v.windowEnd}</strong></div>
+              <div>🚛 Chegada: <strong>${v.arrival}</strong></div>
+              <div>⏱️ Doca: <strong>${v.duration} min</strong></div>
+              <div>💰 Multa: <strong>R$ ${v.ratePerHour}/h</strong> (car. ${v.graceMin}m)</div>
+            </div>
+
+            <div class="truck-actions">
+              <span style="font-size:10.5px; color:var(--text-light);">
+                ${a.scheduled ? `Saída: <strong>${formatTime(a.endMin)}</strong> (Espera ${a.waitMin}m)` : "Arraste p/ grade ou clique"}
+              </span>
+              ${a.scheduled
+                ? `<button class="btn btn-sm btn-outline" onclick="event.stopPropagation(); unscheduleVehicle('${v.id}')">Remover</button>`
+                : `<button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); quickAutoOne('${v.id}')">+ Alocar</button>`
+              }
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function quickAutoOne(vehicleId) {
+      const v = state.vehicles.find(x => x.id === vehicleId);
+      if (!v) return;
+      const hint = state.benchmarkMap[v.id];
+      if (hint) {
+        assignVehicleToSlot(v.id, hint.dockId, hint.startMin);
+      } else {
+        const compatDock = state.docks.find(d => isDockCompatible(d, v)) || state.docks[0];
+        assignVehicleToSlot(v.id, compatDock.id, parseTime(v.arrival));
+      }
+    }
+
+    function renderQuickEditBar(analysis) {
+      const bar = document.getElementById("quickEditBar");
+      const v = state.vehicles.find(x => x.id === state.selectedVehicleId);
+      if (!v) {
+        bar.innerHTML = `<span>Selecione um veículo na lista ou na grade para ajustar.</span>`;
+        return;
+      }
+
+      const a = analysis[v.id];
+      const dockOpts = state.docks.map(d =>
+        `<option value="${d.id}" ${v.dockId === d.id ? "selected" : ""}>${d.name} (${d.type})</option>`
+      ).join("");
+
+      bar.innerHTML = `
+        <div>
+          <strong>Selecionado: ${v.plate}</strong> (${v.op} • ${v.cargo} • Chegada ${v.arrival})
+          ${a.scheduled ? ` → <strong>${a.dockId} [${formatTime(a.startMin)}–${formatTime(a.endMin)}]</strong>` : ` → <em>Não alocado (clique em um horário na grade)</em>`}
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
+          <select class="btn btn-sm btn-outline" onchange="changeSelectedVehicleDock(this.value)" title="Trocar Doca">
+            <option value="" ${!v.dockId ? "selected" : ""} disabled>Mover para Doca...</option>
+            ${dockOpts}
+          </select>
+          <button class="btn btn-sm btn-outline" onclick="nudgeSelectedVehicle(-15)" ${!a.scheduled ? "disabled" : ""}>◀ −15m</button>
+          <button class="btn btn-sm btn-outline" onclick="nudgeSelectedVehicle(15)" ${!a.scheduled ? "disabled" : ""}>+15m ▶</button>
+          <button class="btn btn-sm btn-outline" onclick="unscheduleVehicle('${v.id}')" ${!a.scheduled ? "disabled" : ""}>Devolver Pátio</button>
+        </div>
+      `;
+    }
+
+    function renderGantt(analysis, dockSchedules) {
+      const container = document.getElementById("ganttContainer");
+      const nowPct = ((state.currentTime - SHIFT_START) / (GRID_END - SHIFT_START)) * 100;
+
+      // Cabeçalho de horários
+      let ticksHtml = "";
+      for (let s = 0; s < TOTAL_SLOTS; s++) {
+        const mins = SHIFT_START + s * SLOT_MIN;
+        const isHour = mins % 60 === 0;
+        const isOver = mins >= SHIFT_END;
+        ticksHtml += `<div class="time-tick ${isOver ? "overtime" : ""}">${isHour ? formatTime(mins) : ""}</div>`;
+      }
+
+      // Linha de Pátio / Fila de Espera (quantos caminhões estão aguardando em cada slot)
+      let yardCellsHtml = "";
+      for (let s = 0; s < TOTAL_SLOTS; s++) {
+        const slotTime = SHIFT_START + s * SLOT_MIN;
+        let waitingCount = 0;
+        for (const v of state.vehicles) {
+          const arr = parseTime(v.arrival);
+          const a = analysis[v.id];
+          if (slotTime >= arr) {
+            if (!a.scheduled && slotTime < SHIFT_END) waitingCount++;
+            else if (a.scheduled && slotTime < a.startMin) waitingCount++;
+          }
+        }
+        const bg = waitingCount >= 3 ? "#fca5a5" : waitingCount === 2 ? "#fde68a" : waitingCount === 1 ? "#fef3c7" : "transparent";
+        yardCellsHtml += `<div class="yard-cell" style="background:${bg}; color:#92400e;">${waitingCount > 0 ? waitingCount : ""}</div>`;
+      }
+
+      // Linhas de cada Doca
+      const docksHtml = state.docks.map(d => {
+        let cellsHtml = "";
+        for (let s = 0; s < TOTAL_SLOTS; s++) {
+          const slotMin = SHIFT_START + s * SLOT_MIN;
+          const isHour = slotMin % 60 === 0;
+          const isOver = slotMin >= SHIFT_END;
+          cellsHtml += `
+            <div class="slot-cell ${isHour ? "hour-start" : ""} ${isOver ? "overtime-col" : ""}"
+                 onclick="onSlotClick('${d.id}', ${slotMin})"
+                 ondragover="event.preventDefault(); this.classList.add('drag-over');"
+                 ondragleave="this.classList.remove('drag-over');"
+                 ondrop="event.preventDefault(); this.classList.remove('drag-over'); onSlotDrop('${d.id}', ${slotMin});">
+            </div>
+          `;
+        }
+
+        // Blocos de manutenção
+        const maintHtml = d.blocks.map(blk => {
+          const bStart = parseTime(blk.start);
+          const bEnd = parseTime(blk.end);
+          const leftPct = ((bStart - SHIFT_START) / (GRID_END - SHIFT_START)) * 100;
+          const widthPct = ((bEnd - bStart) / (GRID_END - SHIFT_START)) * 100;
+          return `<div class="maint-block" style="left:${leftPct}%; width:${widthPct}%;">🔧 ${blk.reason}</div>`;
+        }).join("");
+
+        // Blocos fantasmas do Benchmark (se ativado)
+        let benchHtml = "";
+        if (state.showBenchmark) {
+          for (const v of state.vehicles) {
+            const b = state.benchmarkMap[v.id];
+            if (b && b.dockId === d.id) {
+              const leftPct = ((b.startMin - SHIFT_START) / (GRID_END - SHIFT_START)) * 100;
+              const widthPct = (v.duration / (GRID_END - SHIFT_START)) * 100;
+              benchHtml += `<div class="bench-ghost" style="left:${leftPct}%; width:${widthPct}%;">Ref: ${v.plate}</div>`;
+            }
+          }
+        }
+
+        // Blocos das operações agendadas na doca
+        const itemsHtml = dockSchedules[d.id].map(item => {
+          const v = item.vehicle;
+          const a = analysis[v.id];
+          const leftPct = ((a.startMin - SHIFT_START) / (GRID_END - SHIFT_START)) * 100;
+          const widthPct = (v.duration / (GRID_END - SHIFT_START)) * 100;
+          const isSel = v.id === state.selectedVehicleId;
+
+          const blkCls =
+            v.cargo === "Perecível" ? "blk-perecivel" :
+            v.cargo === "Urgente" ? "blk-urgente" :
+            v.cargo === "Fracionada" ? "blk-fracionada" : "blk-paletizada";
+
+          // Cauda de espera no pátio antes de entrar na doca
+          let waitHtml = "";
+          if (a.waitMin > 0) {
+            const wLeft = ((a.arrivalMin - SHIFT_START) / (GRID_END - SHIFT_START)) * 100;
+            const wWidth = (a.waitMin / (GRID_END - SHIFT_START)) * 100;
+            waitHtml = `<div class="wait-tail ${a.projectedDemurrage > 0 ? "fine-exceeded" : ""}" style="left:${wLeft}%; width:${wWidth}%;" title="Espera no pátio: ${a.waitMin} min"></div>`;
+          }
+
+          // Barra de setup/limpeza obrigatória antes da operação
+          let setupHtml = "";
+          if (item.setupBefore > 0) {
+            const sStart = a.startMin - item.setupBefore;
+            const sLeft = ((sStart - SHIFT_START) / (GRID_END - SHIFT_START)) * 100;
+            const sWidth = (item.setupBefore / (GRID_END - SHIFT_START)) * 100;
+            setupHtml = `<div class="setup-bar" style="left:${sLeft}%; width:${sWidth}%;" title="Setup / Limpeza obrigatória: ${item.setupBefore} min">${item.setupBefore}m</div>`;
+          }
+
+          const warnIcon = (a.conflict || a.incompatible) ? "⚠️ " : a.projectedDemurrage > 0 ? "💸 " : "";
+
+          return `
+            ${waitHtml}
+            ${setupHtml}
+            <div class="gantt-block ${blkCls} ${isSel ? "selected" : ""} ${(a.conflict || a.incompatible) ? "conflict" : ""}"
+                 style="left:${leftPct}%; width:${widthPct}%;"
+                 draggable="true"
+                 ondragstart="state.draggedVehicleId='${v.id}'; state.selectedVehicleId='${v.id}';"
+                 onclick="event.stopPropagation(); state.selectedVehicleId='${v.id}'; renderAll();"
+                 title="${v.plate} (${v.carrier}) | ${formatTime(a.startMin)}–${formatTime(a.endMin)} | Estadia proj.: ${fmtBRL(a.projectedDemurrage)}">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:2px;">
+                <span>${warnIcon}${v.plate}</span>
+                <span style="font-size:9.5px; opacity:0.85;">${v.op === "Descarga" ? "DESC" : "CARG"}</span>
+              </div>
+              <div style="font-size:9.5px; opacity:0.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                ${formatTime(a.startMin)}–${formatTime(a.endMin)} • ${v.cargo}
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        const typeBadgeCls = d.type === "Descarga" ? "op-descarga" : d.type === "Carregamento" ? "op-carregamento" : "st-dock";
+
+        return `
+          <div class="dock-row">
+            <div class="gantt-label-col">
+              <strong>${d.name}</strong>
+              <span class="badge ${typeBadgeCls}" style="width:fit-content;">${d.type}</span>
+            </div>
+            <div class="dock-track">
+              ${cellsHtml}
+              ${maintHtml}
+              ${benchHtml}
+              ${itemsHtml}
+              <div class="now-line" style="left:${nowPct}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      container.innerHTML = `
+        <div class="gantt-header-row">
+          <div class="gantt-label-col">Doca / Perfil</div>
+          <div class="gantt-timeline-head">${ticksHtml}</div>
+        </div>
+        <div class="yard-row">
+          <div class="gantt-label-col">
+            <strong>🅿️ Pátio (Fila)</strong>
+            <span style="font-size:9.5px; font-weight:600;">Veículos aguardando</span>
+          </div>
+          <div class="yard-cells">${yardCellsHtml}</div>
+        </div>
+        ${docksHtml}
+      `;
+    }
+
+    function onSlotClick(dockId, slotMin) {
+      if (!state.selectedVehicleId) {
+        showToast("Selecione primeiro um veículo na fila à esquerda.");
+        return;
+      }
+      assignVehicleToSlot(state.selectedVehicleId, dockId, slotMin);
+    }
+
+    function onSlotDrop(dockId, slotMin) {
+      if (state.draggedVehicleId) {
+        assignVehicleToSlot(state.draggedVehicleId, dockId, slotMin);
+        state.draggedVehicleId = null;
+      }
+    }
+
+    function computeGlobalKPIs(analysis) {
+      let totalProjectedFine = 0;
+      let totalRealizedFine = 0;
+      let totalSlaPenalty = 0;
+      let totalWaitMin = 0;
+      let scheduledCount = 0;
+      let windowMetCount = 0;
+      let criticalTotal = 0;
+      let criticalMet = 0;
+      let totalDockBusyMin = 0;
+      let conflictsCount = 0;
+
+      for (const v of state.vehicles) {
+        const a = analysis[v.id];
+        totalProjectedFine += a.projectedDemurrage;
+        totalRealizedFine += a.realizedDemurrage;
+        totalSlaPenalty += a.slaPenalty;
+        totalWaitMin += a.waitMin;
+
+        if (a.scheduled) {
+          scheduledCount++;
+          totalDockBusyMin += v.duration;
+          if (a.windowMet) windowMetCount++;
+          if (a.conflict || a.incompatible) conflictsCount++;
+        }
+        if (a.isCritical) {
+          criticalTotal++;
+          if (a.scheduled && a.windowMet && !a.conflict && !a.incompatible) criticalMet++;
+        }
+      }
+
+      // Capacidade útil das docas no turno de 12h (720 min) descontando manutenções
+      let totalAvailableMin = 0;
+      for (const d of state.docks) {
+        let blocked = 0;
+        for (const blk of d.blocks) {
+          blocked += Math.max(0, parseTime(blk.end) - parseTime(blk.start));
+        }
+        totalAvailableMin += Math.max(60, (SHIFT_END - SHIFT_START) - blocked);
+      }
+
+      const occPct = totalAvailableMin > 0 ? Math.min(100, (totalDockBusyMin / totalAvailableMin) * 100) : 0;
+      const avgWait = state.vehicles.length > 0 ? Math.round(totalWaitMin / state.vehicles.length) : 0;
+      const punctualityPct = state.vehicles.length > 0 ? Math.round((windowMetCount / state.vehicles.length) * 100) : 0;
+      const criticalPct = criticalTotal > 0 ? Math.round((criticalMet / criticalTotal) * 100) : 100;
+
+      return {
+        totalProjectedFine,
+        totalRealizedFine,
+        totalSlaPenalty,
+        totalCost: totalProjectedFine + totalSlaPenalty,
+        occPct,
+        avgWait,
+        punctualityPct,
+        criticalPct,
+        criticalMet,
+        criticalTotal,
+        scheduledCount,
+        conflictsCount
+      };
+    }
+
+    function renderRightPanel(analysis) {
+      const k = computeGlobalKPIs(analysis);
+      const badge = document.getElementById("statusSummaryBadge");
+      if (k.conflictsCount > 0) {
+        badge.textContent = `⚠️ ${k.conflictsCount} Conflito(s)`;
+        badge.className = "badge st-fine";
+      } else if (k.totalProjectedFine > 0) {
+        badge.textContent = `💸 Estadia Projetada`;
+        badge.className = "badge st-yard";
+      } else {
+        badge.textContent = "✓ Zero Estadia";
+        badge.className = "badge st-done";
+      }
+
+      // Gera alertas operacionais clicáveis
+      const alerts = [];
+      for (const v of state.vehicles) {
+        const a = analysis[v.id];
+        if (a.incompatible) {
+          alerts.push({ id: v.id, cls: "alert-err", text: `🚫 ${v.plate}: Operação de ${v.op} incompatível com o perfil da ${a.dockId}!` });
+        } else if (a.maintOverlap) {
+          alerts.push({ id: v.id, cls: "alert-err", text: `🔧 ${v.plate}: Horário colide com manutenção programada na ${a.dockId}!` });
+        } else if (a.conflict) {
+          alerts.push({ id: v.id, cls: "alert-err", text: `⏱️ ${v.plate}: Sobreposição ou setup insuficiente (${a.setupBefore}m) na ${a.dockId}!` });
+        }
+        if (a.projectedDemurrage > 0) {
+          alerts.push({
+            id: v.id,
+            cls: "alert-warn",
+            text: `💸 ${v.plate} (${v.carrier}): Estadia projetada de ${fmtBRL(a.projectedDemurrage)} (${a.excessMin} min além da carência).`
+          });
+        }
+        if (a.isCritical && (!a.scheduled || !a.windowMet)) {
+          alerts.push({
+            id: v.id,
+            cls: "alert-err",
+            text: `❄️🚨 Carga crítica ${v.plate} (${v.cargo}) fora da janela limite (${v.windowEnd})! Multa SLA: ${fmtBRL(SLA_PENALTY_URGENT)}.`
+          });
+        }
+      }
+
+      const alertsHtml = alerts.length > 0
+        ? alerts.map(al => `<div class="alert-card ${al.cls}" onclick="state.selectedVehicleId='${al.id}'; renderAll();">${al.text}</div>`).join("")
+        : `<div class="alert-card alert-ok">✅ Nenhuma violação de doca, conflito ou multa de estadia detectada!</div>`;
+
+      // Ficha técnica do veículo selecionado
+      const selV = state.vehicles.find(x => x.id === state.selectedVehicleId);
+      const selA = selV ? analysis[selV.id] : null;
+      const detailHtml = selV ? `
+        <div class="detail-box">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <strong>Ficha: ${selV.plate} — ${selV.carrier}</strong>
+            <span style="font-size:11px; color:var(--text-muted);">${selA.simStatus}</span>
+          </div>
+          <div style="font-size:11.5px; color:var(--text-muted); display:grid; grid-template-columns:1fr 1fr; gap:4px;">
+            <div>Operação: <strong>${selV.op}</strong></div>
+            <div>Carga: <strong>${selV.cargo}</strong></div>
+            <div>Chegada Real: <strong>${selV.arrival}</strong></div>
+            <div>Janela Limite: <strong>${selV.windowEnd}</strong></div>
+            <div>Espera no Pátio: <strong>${selA.waitMin} min</strong></div>
+            <div>Permanência Total: <strong>${selA.totalStayMin} min</strong> (Car. ${selV.graceMin}m)</div>
+            <div>Estadia Projetada: <strong style="color:${selA.projectedDemurrage > 0 ? "var(--red)" : "var(--green)"}">${fmtBRL(selA.projectedDemurrage)}</strong></div>
+            <div>Multa SLA Crítica: <strong style="color:${selA.slaPenalty > 0 ? "var(--red)" : "var(--green)"}">${fmtBRL(selA.slaPenalty)}</strong></div>
+          </div>
+        </div>
+      ` : "";
+
+      document.getElementById("rightPanelBody").innerHTML = `
+        <div class="kpi-dark-box">
+          <div style="font-size:11px; text-transform:uppercase; color:#94a3b8; font-weight:700; display:flex; justify-content:space-between;">
+            <span>Indicadores do Turno</span>
+            <span style="color:#38bdf8;">Realizado até ${formatTime(state.currentTime)}: ${fmtBRL(k.totalRealizedFine)}</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="lbl">Estadia Projetada</span>
+              <strong class="val" style="color:${k.totalProjectedFine > 0 ? "#f87171" : "#4ade80"};">${fmtBRL(k.totalProjectedFine)}</strong>
+              <small>+ Multas SLA: ${fmtBRL(k.totalSlaPenalty)}</small>
+            </div>
+            <div class="kpi-card">
+              <span class="lbl">Ocupação das Docas</span>
+              <strong class="val">${Math.round(k.occPct)}%</strong>
+              <small>${k.scheduledCount}/${state.vehicles.length} veículos na grade</small>
+            </div>
+            <div class="kpi-card">
+              <span class="lbl">Espera Média Pátio</span>
+              <strong class="val">${k.avgWait} min</strong>
+              <small>Pontualidade: ${k.punctualityPct}%</small>
+            </div>
+            <div class="kpi-card">
+              <span class="lbl">SLA Cargas Críticas</span>
+              <strong class="val" style="color:${k.criticalPct === 100 ? "#4ade80" : "#fbbf24"};">${k.criticalPct}%</strong>
+              <small>${k.criticalMet}/${k.criticalTotal} no prazo</small>
+            </div>
+          </div>
+        </div>
+
+        <h3 style="font-size:11.5px; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;">Alertas Operacionais (${alerts.length})</h3>
+        <div style="margin-bottom:10px;">${alertsHtml}</div>
+
+        <h3 style="font-size:11.5px; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;">Detalhamento do Veículo</h3>
+        ${detailHtml}
+      `;
+    }
+
+    /* ==========================================================================
+       10. RELATÓRIO FINAL DE AVALIAÇÃO (0 A 100 PONTOS)
+       ========================================================================== */
+    function openEvaluationModal() {
+      stopPlayback();
+      const { analysis } = analyzeSchedule(state.vehicles, state.docks, SHIFT_END);
+      const userK = computeGlobalKPIs(analysis);
+
+      // Calcula KPIs do Benchmark para comparação justa
+      const benchVehicles = state.vehicles.map(v => ({
+        ...v,
+        dockId: state.benchmarkMap[v.id] ? state.benchmarkMap[v.id].dockId : null,
+        startMin: state.benchmarkMap[v.id] ? state.benchmarkMap[v.id].startMin : null
+      }));
+      const { analysis: benchAnalysis } = analyzeSchedule(benchVehicles, state.docks, SHIFT_END);
+      const benchK = computeGlobalKPIs(benchAnalysis);
+
+      const n = state.vehicles.length;
+
+      // 1. Cobertura de Agendamento (25 pts)
+      const ptsCov = Math.round((userK.scheduledCount / n) * 25);
+
+      // 2. Integridade da Grade: zero conflitos, setup respeitado e docas compatíveis (25 pts)
+      const ptsIntegrity = Math.max(0, 25 - userK.conflictsCount * 8);
+
+      // 3. Prevenção de Estadia e Multas SLA (30 pts)
+      const excessCost = Math.max(0, userK.totalCost - benchK.totalCost);
+      const ptsCost = userK.totalCost === 0
+        ? 30
+        : Math.max(0, Math.round(30 - (excessCost / 60)));
+
+      // 4. Priorização de Perecíveis e Urgentes (20 pts)
+      const ptsCritical = Math.round((userK.criticalPct / 100) * 20);
+
+      const totalScore = ptsCov + ptsIntegrity + ptsCost + ptsCritical;
+      const ringBg = totalScore >= 85 ? "#16a34a" : totalScore >= 65 ? "#d97706" : "#dc2626";
+      const verdict =
+        totalScore >= 90 ? "Coordenador de Pátio Sênior! 🏆" :
+        totalScore >= 75 ? "Boa Programação de Docas! ✅" :
+        totalScore >= 55 ? "Operação com Gargalos e Estadia ⚠️" :
+        "Crítico — Alto Custo de Estadia e Conflitos ❌";
+
+      const rowsHtml = state.vehicles.map(v => {
+        const a = analysis[v.id];
+        const b = state.benchmarkMap[v.id];
+        const statusIcon = (!a.scheduled || a.conflict || a.incompatible) ? "❌" : (a.projectedDemurrage > 0 || a.slaPenalty > 0) ? "⚠️" : "✅";
+
+        return `
+          <tr>
+            <td><strong>${v.plate}</strong><br/><span style="font-size:11px; color:var(--text-muted);">${v.carrier} (${v.cargo})</span></td>
+            <td>${a.scheduled ? `<strong>${a.dockId}</strong> (${formatTime(a.startMin)}–${formatTime(a.endMin)})` : "<span style='color:var(--red);'>Não alocado</span>"}</td>
+            <td>${b ? `<strong>${b.dockId}</strong> (${formatTime(b.startMin)}–${formatTime(b.startMin + v.duration)})` : "—"}</td>
+            <td>${statusIcon} Estadia: <strong>${fmtBRL(a.projectedDemurrage)}</strong>${a.slaPenalty > 0 ? ` + SLA ${fmtBRL(a.slaPenalty)}` : ""}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.getElementById("evalModalBody").innerHTML = `
+        <div class="score-hero">
+          <div class="score-ring" style="background:${ringBg}">
+            ${totalScore}
+            <small>/ 100</small>
+          </div>
+          <div>
+            <h3 style="font-size:16px; margin-bottom:4px;">${verdict}</h3>
+            <p style="font-size:12.5px; color:#475569;">
+              Seu Custo Total (Estadia + SLA): <strong style="color:${userK.totalCost > benchK.totalCost ? "var(--red)" : "var(--green)"};">${fmtBRL(userK.totalCost)}</strong> •
+              Referência Benchmark: <strong>${fmtBRL(benchK.totalCost)}</strong><br/>
+              Espera Média no Pátio: <strong>${userK.avgWait} min</strong> (Ref.: ${benchK.avgWait} min) •
+              Conflitos na Grade: <strong>${userK.conflictsCount}</strong>
+            </p>
+          </div>
+        </div>
+
+        <div class="pillars-grid">
+          <div class="pillar-card">
+            <span style="font-size:11px; color:var(--text-muted); font-weight:700;">1. Cobertura de Veículos</span>
+            <strong style="font-size:16px;">${ptsCov} / 25 pts</strong>
+          </div>
+          <div class="pillar-card">
+            <span style="font-size:11px; color:var(--text-muted); font-weight:700;">2. Integridade, Setup &amp; Perfil Doca</span>
+            <strong style="font-size:16px;">${ptsIntegrity} / 25 pts</strong>
+          </div>
+          <div class="pillar-card">
+            <span style="font-size:11px; color:var(--text-muted); font-weight:700;">3. Prevenção de Estadia &amp; Multas</span>
+            <strong style="font-size:16px;">${ptsCost} / 30 pts</strong>
+          </div>
+          <div class="pillar-card">
+            <span style="font-size:11px; color:var(--text-muted); font-weight:700;">4. Priorização Perecíveis / Urgentes</span>
+            <strong style="font-size:16px;">${ptsCritical} / 20 pts</strong>
+          </div>
+        </div>
+
+        <h4 style="font-size:13px; margin-bottom:6px;">Comparativo Veículo a Veículo (Sua Grade vs. Benchmark):</h4>
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>Veículo / Carga</th>
+              <th>Sua Programação</th>
+              <th>Sugestão Benchmark</th>
+              <th>Resultado / Multas</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+
+      document.getElementById("evalModal").classList.add("open");
+    }
+
+    /* ==========================================================================
+       11. EVENT LISTENERS E INICIALIZAÇÃO
+       ========================================================================== */
+    document.getElementById("scenarioSelect").addEventListener("change", (e) => {
+      loadScenario(Number(e.target.value));
+    });
+
+    document.getElementById("btnRandom").addEventListener("click", generateRandomShift);
+    document.getElementById("btnIncident").addEventListener("click", triggerYardIncident);
+    document.getElementById("btnEvaluate").addEventListener("click", openEvaluationModal);
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      loadScenario(state.scenarioIndex);
+      showToast("↺ Programação e relógio do turno reiniciados.");
+    });
+
+    document.getElementById("btnRules").addEventListener("click", () => {
+      document.getElementById("rulesModal").classList.add("open");
+    });
+
+    document.getElementById("btnStep30").addEventListener("click", () => advanceTime(30));
+    document.getElementById("btnNextEvent").addEventListener("click", jumpToNextEvent);
+    document.getElementById("btnPlayPause").addEventListener("click", togglePlayback);
+    document.getElementById("btnAutoSchedule").addEventListener("click", autoSchedulePending);
+
+    document.getElementById("chkBenchmark").addEventListener("change", (e) => {
+      state.showBenchmark = e.target.checked;
+      renderAll();
+    });
+
+    document.querySelectorAll("#queueFilterPills .pill-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#queueFilterPills .pill-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.queueFilter = btn.dataset.qf;
+        renderAll();
+      });
+    });
+
+    document.getElementById("btnNextScenario").addEventListener("click", () => {
+      document.getElementById("evalModal").classList.remove("open");
+      const next = (state.scenarioIndex + 1) % SCENARIOS.length;
+      document.getElementById("scenarioSelect").value = String(next);
+      loadScenario(next);
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close).classList.remove("open");
+      });
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
+    // Inicia no Cenário 1
+    loadScenario(0);
+  </script>
+</body>
+</html>

@@ -1,0 +1,2033 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Acuracidade e Inventário Cíclico — Logística & PCP</title>
+  <style>
+    /* ==========================================================================
+       DESIGN SYSTEM — ALTO CONTRASTE PARA PROJEÇÃO EM SALA DE AULA / MEET
+       ========================================================================== */
+    :root {
+      --bg-app: #e2e8f0;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f8fafc;
+      --bg-muted: #f1f5f9;
+      --border: #cbd5e1;
+      --border-strong: #94a3b8;
+
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-light: #64748b;
+
+      --navy: #0f172a;
+      --blue: #1d4ed8;
+      --blue-bg: #dbeafe;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --purple: #6d28d9;
+      --purple-bg: #ede9fe;
+
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 14px 34px rgba(15, 23, 42, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      line-height: 1.4;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       CABEÇALHO PRINCIPAL & BARRA DE FILTROS
+       ========================================================================== */
+    .topbar {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      color: #ffffff;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      z-index: 30;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    .brand span.sub {
+      display: block;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .control-select {
+      background: #1e293b;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 7px 11px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: transform 0.08s ease, filter 0.15s ease, background 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover:not(:disabled) { background: #15803d; }
+
+    .btn-warning { background: #f59e0b; color: #0f172a; }
+    .btn-warning:hover:not(:disabled) { background: #d97706; color: #fff; }
+
+    .btn-purple { background: #7c3aed; color: #fff; }
+    .btn-purple:hover:not(:disabled) { background: #6d28d9; }
+
+    .btn-dark { background: #334155; color: #f8fafc; }
+    .btn-dark:hover:not(:disabled) { background: #475569; }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--text-main);
+      border: 1px solid var(--border-strong);
+    }
+    .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
+
+    .btn-sm { padding: 4px 8px; font-size: 11.5px; }
+
+    /* Barra Secundária de Filtros */
+    .filter-bar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--border);
+      padding: 7px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .filter-groups {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pill-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill-group label {
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+
+    .pill-btn {
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pill-btn.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .status-counters {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .counter-chip {
+      background: var(--bg-muted);
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    /* ==========================================================================
+       LAYOUT PRINCIPAL EM 3 COLUNAS
+       ========================================================================== */
+    .workspace {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.25fr 1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+      height: calc(100vh - 96px);
+      min-height: 620px;
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .panel-header {
+      padding: 10px 14px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+    }
+
+    /* ==========================================================================
+       PAINEL ESQUERDO: TABELA COMPARATIVA
+       ========================================================================== */
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .inv-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .inv-table th {
+      background: #f1f5f9;
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      padding: 8px 6px;
+      text-align: left;
+      border-bottom: 2px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 2;
+    }
+
+    .inv-table td {
+      padding: 8px 6px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+
+    .inv-row {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    .inv-row:hover { background: #f8fafc; }
+
+    .inv-row.selected {
+      background: #eff6ff !important;
+      outline: 2px solid #2563eb;
+      outline-offset: -2px;
+    }
+
+    .inv-row.high-alert {
+      border-left: 4px solid var(--red);
+      background: #fff5f5;
+    }
+
+    .sku-tag {
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 11.5px;
+      color: var(--navy);
+    }
+
+    .item-desc-cell {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: block;
+      margin-top: 2px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .abc-A { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; }
+    .abc-B { background: #dbeafe; color: #1d4ed8; border: 1px solid #93c5fd; }
+    .abc-C { background: #e2e8f0; color: #475569; border: 1px solid #cbd5e1; }
+
+    .st-pending { background: #fef3c7; color: #92400e; }
+    .st-ok { background: #dcfce7; color: #166534; }
+    .st-analysis { background: #ede9fe; color: #5b21b6; }
+    .st-adjusted { background: #dbeafe; color: #1e40af; }
+
+    .num-right { text-align: right; font-family: var(--font-mono); font-weight: 700; }
+    .div-neg { color: var(--red); font-weight: 800; }
+    .div-pos { color: var(--blue); font-weight: 800; }
+    .div-zero { color: var(--green); font-weight: 700; }
+
+    /* ==========================================================================
+       PAINEL CENTRAL: DIAGNÓSTICO DE CAUSA RAIZ & EVIDÊNCIAS
+       ========================================================================== */
+    .item-hero {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .item-hero-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .item-hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .meta-tag {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-weight: 700;
+    }
+
+    .compare-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .cmp-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .cmp-box span {
+      display: block;
+      font-size: 10px;
+      color: var(--text-light);
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .cmp-box strong {
+      font-size: 14px;
+      font-family: var(--font-mono);
+    }
+
+    .recount-banner {
+      background: #fffbeb;
+      border: 1.5px solid #f59e0b;
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .recount-banner.done {
+      background: #f0fdf4;
+      border-color: #16a34a;
+    }
+
+    .evidence-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 12px;
+    }
+
+    .evidence-card {
+      border: 1px solid var(--border);
+      border-left: 4px solid #334155;
+      border-radius: 6px;
+      padding: 8px 10px;
+      background: #ffffff;
+      font-size: 12px;
+    }
+
+    .evidence-card.recount-ev {
+      border-left-color: #7c3aed;
+      background: #f5f3ff;
+    }
+
+    .evidence-source {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-light);
+      margin-bottom: 2px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .form-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+
+    .form-group {
+      margin-bottom: 9px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .form-select, .form-input {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1.5px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main);
+      background: #ffffff;
+    }
+
+    /* ==========================================================================
+       PAINEL DIREITO: KPIs DE ACURACIDADE & AJUSTE DE INVENTÁRIO
+       ========================================================================== */
+    .kpi-section {
+      background: #0f172a;
+      color: #f8fafc;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .kpi-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: #94a3b8;
+      font-weight: 700;
+    }
+
+    .kpi-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .kpi-card {
+      background: #1e293b;
+      border-radius: 6px;
+      padding: 7px 8px;
+    }
+
+    .kpi-card span.lbl {
+      display: block;
+      font-size: 10px;
+      color: #94a3b8;
+      margin-bottom: 2px;
+    }
+
+    .kpi-card strong.val {
+      font-size: 15px;
+      font-family: var(--font-mono);
+      color: #ffffff;
+    }
+
+    .meta-badge {
+      display: inline-block;
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 4px;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    .meta-ok { background: #16a34a; color: #fff; }
+    .meta-bad { background: #dc2626; color: #fff; }
+
+    .fin-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      font-size: 11.5px;
+      border-top: 1px solid #334155;
+      padding-top: 8px;
+    }
+
+    .fin-item {
+      background: #1e293b;
+      padding: 5px 7px;
+      border-radius: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .comp-alert {
+      margin-top: 8px;
+      background: #451a03;
+      border: 1px solid #f59e0b;
+      color: #fde68a;
+      border-radius: 6px;
+      padding: 7px 8px;
+      font-size: 11.5px;
+      line-height: 1.35;
+    }
+
+    .quick-fill-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 5px;
+    }
+
+    .adj-preview {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e3a8a;
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 9px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* Aviso Pedagógico Inline na Validação */
+    .pedagogic-warn {
+      background: #fef2f2;
+      border: 1.5px solid #dc2626;
+      color: #991b1b;
+      border-radius: 8px;
+      padding: 9px 10px;
+      margin-bottom: 9px;
+      font-size: 12px;
+    }
+
+    .pedagogic-warn-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    /* ==========================================================================
+       MODAIS E TOASTS
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #ffffff;
+      border-radius: 12px;
+      max-width: 860px;
+      width: 100%;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      background: #0f172a;
+      color: #ffffff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 { font-size: 16px; font-weight: 800; }
+
+    .modal-close {
+      background: transparent;
+      border: none;
+      color: #cbd5e1;
+      font-size: 22px;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 18px;
+      overflow-y: auto;
+      font-size: 13px;
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .score-hero {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .score-ring {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 24px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .score-ring small { font-size: 10px; opacity: 0.9; }
+
+    .pillars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .pillar-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: #ffffff;
+    }
+
+    .pillar-bar-track {
+      height: 7px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      margin-top: 5px;
+      overflow: hidden;
+    }
+
+    .pillar-bar-fill {
+      height: 100%;
+      background: #2563eb;
+      border-radius: 999px;
+    }
+
+    .audit-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      margin-top: 8px;
+    }
+
+    .audit-table th, .audit-table td {
+      border: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .audit-table th { background: #f1f5f9; font-weight: 800; }
+
+    .formula-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-left: 4px solid #2563eb;
+      border-radius: 6px;
+      padding: 9px 12px;
+      margin: 6px 0 10px 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #ffffff;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* ==========================================================================
+       RESPONSIVIDADE
+       ========================================================================== */
+    @media (max-width: 1220px) {
+      .workspace { grid-template-columns: 1.1fr 1fr 1fr; }
+    }
+
+    @media (max-width: 980px) {
+      .workspace {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .pillars-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO SUPERIOR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">📊</div>
+      <div>
+        <h1>Simulador de Acuracidade e Inventário Cíclico</h1>
+        <span class="sub">Logística, Armazenagem &amp; PCP • Auditoria de Saldos, Causa Raiz e Ajustes</span>
+      </div>
+    </div>
+
+    <div class="controls-group">
+      <select id="scenarioSelect" class="control-select" aria-label="Cenário de Inventário">
+        <option value="0">1. Ciclo Curva A Crítico</option>
+        <option value="1">2. Furos por Erro de Unidade e Conversão</option>
+        <option value="2">3. Divergências em Expedição e Produção</option>
+        <option value="3">4. Auditoria Mista com Recontagem</option>
+      </select>
+      <button class="btn btn-dark" id="btnRandom">🎲 Gerar Novo Ciclo Aleatório</button>
+      <button class="btn btn-dark" id="btnGuide">📘 Fórmulas &amp; Guia</button>
+      <button class="btn btn-warning" id="btnTopRecount">🔄 Solicitar Recontagem</button>
+      <button class="btn btn-success" id="btnEvaluate">✅ Concluir Inventário &amp; Avaliar</button>
+      <button class="btn btn-dark" id="btnReset">↺ Resetar</button>
+    </div>
+  </header>
+
+  <!-- BARRA SECUNDÁRIA DE FILTROS -->
+  <div class="filter-bar">
+    <div class="filter-groups">
+      <div class="pill-group" id="abcFilterGroup">
+        <label>Classe ABC:</label>
+        <button class="pill-btn active" data-abc="ALL">Todos</button>
+        <button class="pill-btn" data-abc="A">Classe A</button>
+        <button class="pill-btn" data-abc="B">Classe B</button>
+        <button class="pill-btn" data-abc="C">Classe C</button>
+      </div>
+      <div class="pill-group" id="statusFilterGroup">
+        <label>Status:</label>
+        <button class="pill-btn active" data-st="ALL">Todos</button>
+        <button class="pill-btn" data-st="pending">Pendentes</button>
+        <button class="pill-btn" data-st="divergent">Divergentes</button>
+        <button class="pill-btn" data-st="adjusted">Ajustados</button>
+      </div>
+    </div>
+    <div class="status-counters">
+      <span class="counter-chip" id="progressChip">0 / 0 itens auditados</span>
+      <span class="counter-chip" id="recountChip">🔄 Recontagens: 0 (+0 min | R$ 0)</span>
+    </div>
+  </div>
+
+  <!-- ÁREA DE TRABALHO EM 3 PAINÉIS -->
+  <main class="workspace">
+
+    <!-- PAINEL ESQUERDO: TABELA COMPARATIVA -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📋 Tabela Comparativa (Sistema vs. Físico)</div>
+        <span style="font-size:11px; color:var(--text-muted); font-weight:700;">Clique em um SKU para auditar</span>
+      </div>
+      <div class="panel-body" style="padding:0;">
+        <div class="table-wrap">
+          <table class="inv-table">
+            <thead>
+              <tr>
+                <th>SKU / Descrição</th>
+                <th class="num-right">Sistema</th>
+                <th class="num-right">1ª Cont.</th>
+                <th class="num-right">2ª Cont.</th>
+                <th class="num-right">Diverg.</th>
+                <th class="num-right">Impacto R$</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="itemsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PAINEL CENTRAL: DIAGNÓSTICO DE CAUSA RAIZ & EVIDÊNCIAS -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">🔎 Diagnóstico de Causa Raiz &amp; Evidências</div>
+        <span id="selectedSkuBadge" class="sku-tag">—</span>
+      </div>
+      <div class="panel-body" id="diagnosisBody"></div>
+    </section>
+
+    <!-- PAINEL DIREITO: KPIs DE ACURACIDADE & AJUSTE -->
+    <section class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📈 Acuracidade &amp; Ajuste de Inventário</div>
+        <span id="postAdjustTag" class="badge st-ok">Tempo Real</span>
+      </div>
+      <div class="panel-body" id="rightPanelBody">
+        <div id="kpiContainer"></div>
+        <div id="adjustmentContainer"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- TOAST -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- MODAL: FÓRMULAS E GUIA DE INVENTÁRIO CÍCLICO -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📘 Fórmulas de Acuracidade &amp; Guia de Inventário Cíclico</h2>
+        <button class="modal-close" data-close="guideModal">&times;</button>
+      </div>
+      <div class="modal-body" style="display:flex; flex-direction:column; gap:10px;">
+        <p><strong>O que é Inventário Cíclico?</strong> É a contagem contínua e programada de pequenos grupos de SKUs ao longo do mês, sem parar a operação do armazém, priorizando itens pela <strong>Curva ABC</strong> (Classe A: contagem quinzenal/mensal; Classe B: trimestral; Classe C: semestral/anual).</p>
+
+        <div>
+          <h3 style="font-size:13.5px;">1. Acuracidade por Itens (SKUs Exatos)</h3>
+          <div class="formula-box">Acuracidade SKUs (%) = (Nº de SKUs sem divergência / Total de SKUs contados) × 100</div>
+          <p style="font-size:12px; color:var(--text-muted);">Metas típicas deste CD: <strong>98,0% para Classe A</strong> e <strong>95,0% Geral</strong>.</p>
+        </div>
+
+        <div>
+          <h3 style="font-size:13.5px;">2. Acuracidade por Quantidade (Usando Módulo / Valor Absoluto)</h3>
+          <div class="formula-box">Acuracidade Qtd (%) = [ 1 - ( Σ |Físico - Sistema| / Σ Saldo Sistema ) ] × 100</div>
+        </div>
+
+        <div>
+          <h3 style="font-size:13.5px;">3. Acuracidade por Valor Financeiro</h3>
+          <div class="formula-box">Acuracidade Valor (%) = [ 1 - ( Σ |Divergência R$| / Σ Valor Total Sistema ) ] × 100</div>
+        </div>
+
+        <div style="background:#fffbeb; border:1px solid #f59e0b; border-radius:8px; padding:10px;">
+          <h3 style="font-size:13.5px; color:#92400e; margin-bottom:4px;">⚠️ A Armadilha do Furo Compensatório (Bruto vs. Líquido)</h3>
+          <p style="font-size:12.5px; color:#78350f;">
+            Se o SKU 1 tem uma <strong>falta de -R$ 5.000</strong> e o SKU 2 tem uma <strong>sobra de +R$ 5.000</strong>, o <strong>Impacto Líquido</strong> é <code>R$ 0,00</code> — mas o estoque está errado em <strong>R$ 10.000 (Impacto Bruto Absoluto)</strong>! Na auditoria de inventário, nunca deixe sobras mascararem faltas.
+          </p>
+        </div>
+
+        <div>
+          <h3 style="font-size:13.5px; margin-bottom:4px;">4. Quando Acionar a 2ª Contagem (Recontagem)?</h3>
+          <p style="font-size:12.5px;">Cada recontagem consome tempo e custo operacional (+15 min / R$ 25). Acione sempre que houver <strong>divergência relevante</strong>, <strong>itens Classe A divergentes</strong> ou <strong>suspeita de erro humano na 1ª contagem</strong>. Evite recontar itens que já bateram 100% na 1ª contagem.</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-primary" data-close="guideModal">Fechar Guia</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: RELATÓRIO FINAL DE AUDITORIA -->
+  <div class="modal-backdrop" id="evalModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>📊 Relatório Final de Auditoria do Inventário Cíclico</h2>
+        <button class="modal-close" data-close="evalModal">&times;</button>
+      </div>
+      <div class="modal-body" id="evalModalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" data-close="evalModal">Voltar para Revisão</button>
+        <button class="btn btn-primary" id="btnNextScenario">Próximo Cenário →</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. CATÁLOGO DE CAUSAS RAIZ, TRATATIVAS E CONSTANTES
+       ========================================================================== */
+    const RECOUNT_MIN = 15;
+    const RECOUNT_COST = 25;
+
+    const CAUSES = [
+      { id: "sem_divergencia",      label: "Sem divergência / Saldo físico confere com o sistema" },
+      { id: "erro_contagem",        label: "Erro humano na 1ª contagem (corrigido na recontagem)" },
+      { id: "erro_unidade",         label: "Erro de unidade de medida / Fator de conversão (CX vs. UN)" },
+      { id: "baixa_nao_lancada",    label: "Baixa de produção (PCP) ou expedição não lançada" },
+      { id: "perda_avaria",         label: "Perda, avaria ou descarte físico não registrado" },
+      { id: "erro_enderecamento",   label: "Erro de endereçamento / Estoque em outro corredor" },
+      { id: "entrada_nao_apontada", label: "Entrada de fornecedor ou devolução não apontada" }
+    ];
+
+    const TREATMENTS = [
+      { id: "M01", label: "M01 — Manter saldo contábil (Sem ajuste necessário)" },
+      { id: "M02", label: "M02 — Ajuste de inventário simples (Acerto de saldo físico)" },
+      { id: "M03", label: "M03 — Lançar baixa retroativa (PCP / Expedição)" },
+      { id: "M04", label: "M04 — Revisar cadastro / Corrigir fator de conversão (CX ↔ UN) e ajustar" },
+      { id: "M05", label: "M05 — Regularizar transferência de endereço (Sem perda de estoque)" },
+      { id: "M06", label: "M06 — Baixa por avaria / perda com abertura de RNC" },
+      { id: "M07", label: "M07 — Apontar entrada pendente / devolução de cliente" }
+    ];
+
+    /* ==========================================================================
+       2. CENÁRIOS PRONTOS (4 CENÁRIOS PEDAGÓGICOS)
+       ========================================================================== */
+    const SCENARIOS = [
+      {
+        title: "1. Ciclo Curva A Crítico",
+        items: [
+          {
+            sku: "MOT-901", desc: "Motor Elétrico Trifásico 5CV", abc: "A", unit: "UN",
+            address: "A-01-02", packFactor: "1 UN/CX", unitCost: 1850,
+            sysQty: 24, count1: 22, count2: 22, needsRecount: true,
+            evidences: [
+              { src: "PCP / Produção", text: "Ordem de Produção OP-4410 requisitou 2 motores ontem às 17:40; apontamento de baixa ficou pendente no ERP." },
+              { src: "WMS / Portaria", text: "Nenhuma ocorrência de avaria ou devolução registrada nesta semana." }
+            ],
+            recountNote: "2ª Contagem confirmou exatamente 22 unidades físicas na prateleira A-01-02. Falta de 2 un é real.",
+            expectedCause: "baixa_nao_lancada", expectedTreat: "M03", expectedFinalQty: 22,
+            explanation: "A falta de 2 motores (-R$ 3.700) decorre da OP-4410 não baixada. Deve-se lançar baixa retroativa (M03) para 22 un."
+          },
+          {
+            sku: "INV-410", desc: "Inversor de Frequência 220V", abc: "A", unit: "UN",
+            address: "A-01-05", packFactor: "1 UN/CX", unitCost: 1420,
+            sysQty: 15, count1: 18, count2: 18, needsRecount: true,
+            evidences: [
+              { src: "Doca de Recebimento", text: "Devolução do cliente Indústria Sul (NF-e Dev 8821) de 3 inversores foi guardada na prateleira sem dar entrada no WMS." },
+              { src: "Auditoria", text: "Sobra de +R$ 4.260 está mascarando visualmente a falta do MOT-901 no impacto líquido!" }
+            ],
+            recountNote: "2ª Contagem confirmou 18 unidades físicas (3 com etiqueta de devolução de cliente).",
+            expectedCause: "entrada_nao_apontada", expectedTreat: "M07", expectedFinalQty: 18,
+            explanation: "As 3 unidades excedentes (+R$ 4.260) são de devolução não apontada. Apontar entrada pendente (M07) para 18 un."
+          },
+          {
+            sku: "CLP-205", desc: "Controlador Lógico Programável", abc: "A", unit: "UN",
+            address: "A-02-01", packFactor: "1 UN/CX", unitCost: 2100,
+            sysQty: 12, count1: 10, count2: 12, needsRecount: true,
+            evidences: [
+              { src: "Conferente 1ª Contagem", text: "Relatou contagem rápida no fim do turno; há caixas empilhadas no fundo da prateleira alta." },
+              { src: "WMS / Histórico", text: "Zero movimentações nos últimos 15 dias." }
+            ],
+            recountNote: "2ª Contagem encontrou 2 caixas no fundo da prateleira! Saldo físico real = 12 unidades (bate 100% com o sistema).",
+            expectedCause: "erro_contagem", expectedTreat: "M01", expectedFinalQty: 12,
+            explanation: "Erro humano na 1ª contagem corrigido pela recontagem. O saldo físico real é 12 un — manter saldo contábil (M01)."
+          },
+          {
+            sku: "ROL-115", desc: "Rolamento Esfera Alta Rotação", abc: "B", unit: "UN",
+            address: "B-04-03", packFactor: "10 UN/CX", unitCost: 95,
+            sysQty: 80, count1: 80, count2: 80, needsRecount: false,
+            evidences: [
+              { src: "WMS / Histórico", text: "Última movimentação auditada sem ressalvas. 8 caixas fechadas com 10 un cada." }
+            ],
+            recountNote: "2ª Contagem confirmou 80 unidades (recontagem desnecessária).",
+            expectedCause: "sem_divergencia", expectedTreat: "M01", expectedFinalQty: 80,
+            explanation: "Item sem divergência (80 un). Manter saldo contábil (M01) sem gastar tempo com recontagem."
+          },
+          {
+            sku: "SEN-330", desc: "Sensor Indutivo Industrial", abc: "A", unit: "UN",
+            address: "A-03-04", packFactor: "1 UN/CX", unitCost: 480,
+            sysQty: 30, count1: 27, count2: 27, needsRecount: true,
+            evidences: [
+              { src: "Qualidade / Segregação", text: "3 sensores caíram durante movimentação de empilhadeira e foram descartados na caçamba sem abertura de RNC." }
+            ],
+            recountNote: "2ª Contagem confirmou 27 unidades boas disponíveis no endereço A-03-04.",
+            expectedCause: "perda_avaria", expectedTreat: "M06", expectedFinalQty: 27,
+            explanation: "Perda física por queda/avaria de 3 sensores (-R$ 1.440). Efetuar baixa por avaria com RNC (M06) para 27 un."
+          }
+        ]
+      },
+      {
+        title: "2. Furos por Erro de Unidade e Conversão",
+        items: [
+          {
+            sku: "PAR-102", desc: "Parafuso Sextavado M10 Inox", abc: "C", unit: "UN",
+            address: "C-02-01", packFactor: "100 UN/CX", unitCost: 1.50,
+            sysQty: 500, count1: 5, count2: 500, needsRecount: true,
+            evidences: [
+              { src: "Cadastro de Materiais", text: "Unidade no ERP é UN, mas o fornecedor entrega em caixas fechadas com 100 unidades." },
+              { src: "Conferente 1ª Contagem", text: "Lançou '5' referente a 5 caixas fechadas sem multiplicar pelo fator 100." }
+            ],
+            recountNote: "2ª Contagem confirmou 5 caixas × 100 un = 500 unidades físicas! Estoque real bate com o sistema.",
+            expectedCause: "erro_unidade", expectedTreat: "M04", expectedFinalQty: 500,
+            explanation: "Erro clássico de unidade (CX vs UN): 5 caixas equivalem a 500 UN. Revisar orientação/fator (M04) mantendo 500 un."
+          },
+          {
+            sku: "FIT-208", desc: "Fita Adesiva Industrial 48mm", abc: "B", unit: "UN",
+            address: "B-01-04", packFactor: "12 UN/CX", unitCost: 8.00,
+            sysQty: 120, count1: 72, count2: 72, needsRecount: true,
+            evidences: [
+              { src: "Recebimento / Cadastro", text: "NF deu entrada em 10 caixas convertidas erroneamente por fator 12 (120 un), mas a caixa nova do fornecedor vem com 6 rolos (60 un) + 12 de saldo anterior = 72 un." }
+            ],
+            recountNote: "2ª Contagem confirmou 72 rolos físicos (12 caixas de 6 rolos).",
+            expectedCause: "erro_unidade", expectedTreat: "M04", expectedFinalQty: 72,
+            explanation: "Fator de conversão desatualizado no cadastro (12 vs 6). Corrigir fator no cadastro e ajustar saldo para 72 un (M04)."
+          },
+          {
+            sku: "LUV-315", desc: "Luva Nitrílica Segurança", abc: "B", unit: "PAR",
+            address: "B-03-02", packFactor: "12 PAR/PCT", unitCost: 14.00,
+            sysQty: 144, count1: 144, count2: 144, needsRecount: false,
+            evidences: [
+              { src: "WMS", text: "12 pacotes fechados de 12 pares = 144 pares. Conferência exata." }
+            ],
+            recountNote: "Confirmado 144 pares.",
+            expectedCause: "sem_divergencia", expectedTreat: "M01", expectedFinalQty: 144,
+            explanation: "Saldo físico idêntico ao sistema (144 pares). Manter saldo (M01)."
+          },
+          {
+            sku: "CAB-440", desc: "Cabo Flexível 2,5mm (Rolo 100m)", abc: "A", unit: "M",
+            address: "A-04-01", packFactor: "100 M/ROLO", unitCost: 3.20,
+            sysQty: 1200, count1: 1000, count2: 1000, needsRecount: true,
+            evidences: [
+              { src: "Expedição / Manutenção", text: "Equipe de manutenção retirou 2 rolos (200m) para emergência elétrica sem requisição no sistema." }
+            ],
+            recountNote: "2ª Contagem confirmou 10 rolos fechados (1.000 metros).",
+            expectedCause: "baixa_nao_lancada", expectedTreat: "M03", expectedFinalQty: 1000,
+            explanation: "Retirada de 200m sem baixa no sistema (-R$ 640). Lançar baixa retroativa (M03) para 1.000m."
+          },
+          {
+            sku: "ETI-501", desc: "Etiqueta Térmica 100x50mm", abc: "C", unit: "RL",
+            address: "C-05-06", packFactor: "1 RL/UN", unitCost: 22.00,
+            sysQty: 60, count1: 60, count2: 60, needsRecount: false,
+            evidences: [
+              { src: "WMS", text: "60 rolos lacrados no endereço C-05-06." }
+            ],
+            recountNote: "Confirmado 60 rolos.",
+            expectedCause: "sem_divergencia", expectedTreat: "M01", expectedFinalQty: 60,
+            explanation: "Sem divergência. Manter saldo (M01)."
+          }
+        ]
+      },
+      {
+        title: "3. Divergências em Expedição e Produção",
+        items: [
+          {
+            sku: "CXA-700", desc: "Caixa Papelão Onda Dupla", abc: "B", unit: "UN",
+            address: "B-02-01", packFactor: "25 UN/FD", unitCost: 6.50,
+            sysQty: 400, count1: 300, count2: 300, needsRecount: true,
+            evidences: [
+              { src: "PCP / Embalagem", text: "Linha de embalagem 02 consumiu 4 fardos (100 caixas) no turno da noite; apontamento da OP falhou por queda de rede." }
+            ],
+            recountNote: "2ª Contagem confirmou 12 fardos (300 unidades).",
+            expectedCause: "baixa_nao_lancada", expectedTreat: "M03", expectedFinalQty: 300,
+            explanation: "Consumo de produção não baixado (-100 un / -R$ 650). Lançar baixa retroativa PCP (M03) para 300 un."
+          },
+          {
+            sku: "VAL-812", desc: "Válvula Hidráulica Pressão", abc: "A", unit: "UN",
+            address: "A-02-03", packFactor: "1 UN/CX", unitCost: 890.00,
+            sysQty: 18, count1: 15, count2: 15, needsRecount: true,
+            evidences: [
+              { src: "Expedição / Doca 02", text: "Pedido urgente PED-9912 saiu via motoboy com 3 válvulas antes da emissão da baixa no WMS." }
+            ],
+            recountNote: "2ª Contagem confirmou 15 válvulas físicas na prateleira.",
+            expectedCause: "baixa_nao_lancada", expectedTreat: "M03", expectedFinalQty: 15,
+            explanation: "Expedição emergencial sem baixa no WMS (-3 un / -R$ 2.670). Efetuar baixa retroativa (M03) para 15 un."
+          },
+          {
+            sku: "BOM-615", desc: "Bomba Centrífuga 2CV", abc: "A", unit: "UN",
+            address: "A-01-01", packFactor: "1 UN/CX", unitCost: 1250.00,
+            sysQty: 10, count1: 12, count2: 12, needsRecount: true,
+            evidences: [
+              { src: "Recebimento / Logística Reversa", text: "2 bombas retornaram de cliente por cancelamento de pedido e foram guardadas no estoque sem lançamento de entrada." }
+            ],
+            recountNote: "2ª Contagem confirmou 12 bombas físicas no endereço A-01-01.",
+            expectedCause: "entrada_nao_apontada", expectedTreat: "M07", expectedFinalQty: 12,
+            explanation: "Devolução de 2 bombas (+R$ 2.500) não apontada. Regularizar entrada pendente (M07) para 12 un."
+          },
+          {
+            sku: "FIL-210", desc: "Filtro de Óleo Hidráulico", abc: "B", unit: "UN",
+            address: "B-05-02", packFactor: "6 UN/CX", unitCost: 65.00,
+            sysQty: 48, count1: 48, count2: 48, needsRecount: false,
+            evidences: [
+              { src: "WMS", text: "8 caixas fechadas com 6 unidades = 48 unidades." }
+            ],
+            recountNote: "Confirmado 48 unidades.",
+            expectedCause: "sem_divergencia", expectedTreat: "M01", expectedFinalQty: 48,
+            explanation: "Saldo exato (48 un). Manter saldo (M01)."
+          },
+          {
+            sku: "VED-109", desc: "Kit Anéis de Vedação Viton", abc: "C", unit: "KIT",
+            address: "C-01-08", packFactor: "1 KIT/PCT", unitCost: 34.00,
+            sysQty: 40, count1: 36, count2: 36, needsRecount: false,
+            evidences: [
+              { src: "Armazenagem", text: "4 pacotes foram rasgados por umidade na goteira do corredor C e descartados." }
+            ],
+            recountNote: "2ª Contagem confirmou 36 kits íntegros.",
+            expectedCause: "perda_avaria", expectedTreat: "M06", expectedFinalQty: 36,
+            explanation: "Perda por umidade/avaria de 4 kits (-R$ 136). Baixa por avaria com RNC (M06) para 36 kits."
+          }
+        ]
+      },
+      {
+        title: "4. Auditoria Mista com Recontagem",
+        items: [
+          {
+            sku: "BAT-950", desc: "Bateria Tracionária 48V", abc: "A", unit: "UN",
+            address: "A-01-03", packFactor: "1 UN/PLT", unitCost: 3200.00,
+            sysQty: 8, count1: 7, count2: 8, needsRecount: true,
+            evidences: [
+              { src: "Armazenagem / Corredor B", text: "Operador de empilhadeira moveu 1 palete temporariamente para o endereço vizinho A-01-04 durante limpeza." },
+              { src: "WMS", text: "Transferência interna não foi bipada no coletor." }
+            ],
+            recountNote: "2ª Contagem localizou a 8ª bateria no endereço vizinho A-01-04! Estoque total real = 8 unidades.",
+            expectedCause: "erro_enderecamento", expectedTreat: "M05", expectedFinalQty: 8,
+            explanation: "Não houve perda física — apenas erro de endereçamento. Regularizar transferência interna (M05) mantendo 8 un."
+          },
+          {
+            sku: "CHV-302", desc: "Chave Contatora 40A", abc: "A", unit: "UN",
+            address: "A-02-04", packFactor: "5 UN/CX", unitCost: 310.00,
+            sysQty: 45, count1: 40, count2: 45, needsRecount: true,
+            evidences: [
+              { src: "Conferente 1ª Contagem", text: "Contou 8 caixas (40 un), mas havia 1 caixa aberta na gaveta superior com 5 unidades." }
+            ],
+            recountNote: "2ª Contagem somou a gaveta superior e confirmou 45 unidades exatas!",
+            expectedCause: "erro_contagem", expectedTreat: "M01", expectedFinalQty: 45,
+            explanation: "Erro humano na 1ª contagem resolvido na recontagem. Manter saldo contábil de 45 un (M01)."
+          },
+          {
+            sku: "OLE-410", desc: "Óleo Lubrificante Sintético 20L", abc: "B", unit: "BD",
+            address: "B-03-01", packFactor: "1 BD/UN", unitCost: 420.00,
+            sysQty: 25, count1: 23, count2: 23, needsRecount: true,
+            evidences: [
+              { src: "Segurança / Meio Ambiente", text: "2 baldes foram furados por garfo de empilhadeira na terça-feira e enviados para contenção ambiental." }
+            ],
+            recountNote: "2ª Contagem confirmou 23 baldes íntegros no endereço B-03-01.",
+            expectedCause: "perda_avaria", expectedTreat: "M06", expectedFinalQty: 23,
+            explanation: "Avaria operacional confirmada (-2 baldes / -R$ 840). Baixa por avaria com RNC (M06) para 23 BD."
+          },
+          {
+            sku: "CON-118", desc: "Conector Elétrico Industrial", abc: "C", unit: "UN",
+            address: "C-04-02", packFactor: "20 UN/CX", unitCost: 12.00,
+            sysQty: 200, count1: 200, count2: 200, needsRecount: false,
+            evidences: [
+              { src: "WMS", text: "10 caixas lacradas × 20 un = 200 un." }
+            ],
+            recountNote: "Confirmado 200 un.",
+            expectedCause: "sem_divergencia", expectedTreat: "M01", expectedFinalQty: 200,
+            explanation: "Sem divergência. Manter saldo (M01)."
+          },
+          {
+            sku: "DIS-550", desc: "Disjuntor Tripolar 100A", abc: "A", unit: "UN",
+            address: "A-03-02", packFactor: "1 UN/CX", unitCost: 540.00,
+            sysQty: 20, count1: 18, count2: 18, needsRecount: true,
+            evidences: [
+              { src: "Expedição", text: "2 disjuntores enviados em remessa de garantia (OS-774) sem baixa no sistema." }
+            ],
+            recountNote: "2ª Contagem confirmou 18 unidades físicas.",
+            expectedCause: "baixa_nao_lancada", expectedTreat: "M03", expectedFinalQty: 18,
+            explanation: "Remessa de garantia sem baixa (-2 un / -R$ 1.080). Lançar baixa retroativa (M03) para 18 un."
+          }
+        ]
+      }
+    ];
+
+    /* ==========================================================================
+       3. ESTADO GLOBAL DA APLICAÇÃO
+       ========================================================================== */
+    const state = {
+      scenarioIndex: 0,
+      items: [],
+      selectedSku: null,
+      abcFilter: "ALL",
+      statusFilter: "ALL",
+      pendingWarning: null // { sku, message } para confirmação pedagógica inline
+    };
+
+    /* ==========================================================================
+       4. UTILITÁRIOS
+       ========================================================================== */
+    function fmtBRL(val) {
+      return val.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function fmtPct(val) {
+      return `${val.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      el.className = "toast";
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => el.remove(), 3400);
+    }
+
+    function getActiveCount(it) {
+      return it.recounted ? it.count2 : it.count1;
+    }
+
+    function getItemBySku(sku) {
+      return state.items.find(i => i.sku === sku);
+    }
+
+    /* ==========================================================================
+       5. CARREGAMENTO DE CENÁRIOS E GERADOR ALEATÓRIO
+       ========================================================================== */
+    function loadScenario(index) {
+      state.scenarioIndex = index;
+      const sc = SCENARIOS[index];
+      state.items = sc.items.map(raw => ({
+        ...JSON.parse(JSON.stringify(raw)),
+        recounted: false,
+        userCause: "",
+        userTreat: "",
+        userFinalQty: "",
+        userNotes: "",
+        adjusted: false
+      }));
+      state.selectedSku = state.items[0].sku;
+      state.pendingWarning = null;
+      renderAll();
+    }
+
+    function generateRandomCycle() {
+      const pool = [
+        { sku: "MOT-804", desc: "Motor Redutor 3CV", abc: "A", unit: "UN", cost: 1650, pack: "1 UN/CX", addr: "A-01-01" },
+        { sku: "INV-220", desc: "Inversor Vetorial 380V", abc: "A", unit: "UN", cost: 1980, pack: "1 UN/CX", addr: "A-01-04" },
+        { sku: "SEN-512", desc: "Sensor Fotoelétrico", abc: "A", unit: "UN", cost: 420, pack: "1 UN/CX", addr: "A-02-02" },
+        { sku: "ROL-308", desc: "Rolamento Cônico", abc: "B", unit: "UN", cost: 115, pack: "10 UN/CX", addr: "B-02-05" },
+        { sku: "COR-140", desc: "Correia Dentada Industrial", abc: "B", unit: "UN", cost: 88, pack: "5 UN/PCT", addr: "B-04-01" },
+        { sku: "PAR-905", desc: "Parafuso Allen M8", abc: "C", unit: "UN", cost: 2.00, pack: "50 UN/CX", addr: "C-01-03" },
+        { sku: "LUV-610", desc: "Luva Vaqueta Raspa", abc: "C", unit: "PAR", cost: 19.00, pack: "12 PAR/PCT", addr: "C-03-02" }
+      ];
+
+      const templates = [
+        "sem_divergencia", "erro_contagem", "baixa_nao_lancada",
+        "perda_avaria", "erro_enderecamento", "entrada_nao_apontada", "erro_unidade"
+      ];
+
+      const chosen = pool.sort(() => Math.random() - 0.5).slice(0, 6);
+      state.items = chosen.map((p, idx) => {
+        const type = templates[idx % templates.length];
+        const sysQty = p.abc === "A" ? 10 + Math.floor(Math.random() * 15) : 40 + Math.floor(Math.random() * 60);
+        let count1 = sysQty, count2 = sysQty, needsRecount = false;
+        let expectedTreat = "M01", expectedFinalQty = sysQty;
+        let evidences = [], recountNote = "", explanation = "";
+
+        if (type === "sem_divergencia") {
+          evidences = [{ src: "WMS", text: "Contagem física idêntica ao saldo contábil. Nenhuma pendência." }];
+          recountNote = `2ª Contagem confirmou ${sysQty} ${p.unit}.`;
+          explanation = "Sem divergência. Manter saldo contábil (M01).";
+        } else if (type === "erro_contagem") {
+          count1 = Math.max(1, sysQty - 2);
+          count2 = sysQty;
+          needsRecount = true;
+          expectedTreat = "M01";
+          expectedFinalQty = sysQty;
+          evidences = [{ src: "Conferente 1ª Contagem", text: "Contagem feita às pressas; fundo da prateleira não foi verificado." }];
+          recountNote = `2ª Contagem localizou as 2 unidades no fundo. Saldo real = ${sysQty} ${p.unit}.`;
+          explanation = "Erro humano na 1ª contagem corrigido na recontagem. Manter saldo (M01).";
+        } else if (type === "baixa_nao_lancada") {
+          const diff = 2 + Math.floor(Math.random() * 3);
+          count1 = Math.max(1, sysQty - diff);
+          count2 = count1;
+          needsRecount = true;
+          expectedTreat = "M03";
+          expectedFinalQty = count2;
+          evidences = [{ src: "PCP / Expedição", text: `Requisição emergencial de ${diff} ${p.unit} saiu sem baixa no ERP.` }];
+          recountNote = `2ª Contagem confirmou ${count2} ${p.unit} físicas.`;
+          explanation = `Baixa de produção/expedição não lançada (-${diff}). Lançar baixa retroativa (M03).`;
+        } else if (type === "perda_avaria") {
+          const diff = 2;
+          count1 = Math.max(1, sysQty - diff);
+          count2 = count1;
+          needsRecount = p.abc === "A";
+          expectedTreat = "M06";
+          expectedFinalQty = count2;
+          evidences = [{ src: "Qualidade", text: `2 ${p.unit} danificadas na movimentação e descartadas sem RNC.` }];
+          recountNote = `2ª Contagem confirmou ${count2} ${p.unit} íntegras.`;
+          explanation = "Perda física por avaria. Efetuar baixa com RNC (M06).";
+        } else if (type === "erro_enderecamento") {
+          count1 = Math.max(1, sysQty - 3);
+          count2 = sysQty;
+          needsRecount = true;
+          expectedTreat = "M05";
+          expectedFinalQty = sysQty;
+          evidences = [{ src: "Armazenagem", text: `3 ${p.unit} foram encontradas no endereço vizinho sem bipagem de transferência.` }];
+          recountNote = `2ª Contagem somou o endereço vizinho e confirmou ${sysQty} ${p.unit} totais.`;
+          explanation = "Erro de endereçamento sem perda física. Regularizar transferência (M05).";
+        } else if (type === "entrada_nao_apontada") {
+          const diff = 3;
+          count1 = sysQty + diff;
+          count2 = count1;
+          needsRecount = true;
+          expectedTreat = "M07";
+          expectedFinalQty = count2;
+          evidences = [{ src: "Recebimento", text: `Devolução de cliente de ${diff} ${p.unit} guardada na prateleira sem dar entrada no WMS.` }];
+          recountNote = `2ª Contagem confirmou ${count2} ${p.unit} físicas.`;
+          explanation = `Entrada/devolução não apontada (+${diff}). Apontar entrada pendente (M07).`;
+        } else {
+          const diff = 5;
+          count1 = Math.max(1, sysQty - diff);
+          count2 = count1;
+          needsRecount = true;
+          expectedTreat = "M04";
+          expectedFinalQty = count2;
+          evidences = [{ src: "Cadastro", text: "Divergência causada por fator de embalagem CX vs UN desatualizado no cadastro." }];
+          recountNote = `2ª Contagem confirmou ${count2} ${p.unit} físicas após conferir a embalagem.`;
+          explanation = "Erro de fator de conversão. Revisar cadastro e ajustar saldo (M04).";
+        }
+
+        return {
+          sku: p.sku, desc: p.desc, abc: p.abc, unit: p.unit,
+          address: p.addr, packFactor: p.pack, unitCost: p.cost,
+          sysQty, count1, count2, needsRecount,
+          evidences, recountNote,
+          expectedCause: type, expectedTreat, expectedFinalQty, explanation,
+          recounted: false, userCause: "", userTreat: "", userFinalQty: "", userNotes: "", adjusted: false
+        };
+      });
+
+      state.selectedSku = state.items[0].sku;
+      state.pendingWarning = null;
+      renderAll();
+      showToast("🎲 Novo ciclo aleatório gerado com 6 SKUs!");
+    }
+
+    /* ==========================================================================
+       6. MOTOR DE CÁLCULO DE ACURACIDADE (ANTES E PÓS-AJUSTES)
+       ========================================================================== */
+    function computeAccuracyMetrics() {
+      let totalItems = state.items.length;
+      let exactItems = 0;
+      let totalA = 0, exactA = 0;
+
+      let sumSysQty = 0, sumAbsDivQty = 0;
+      let sumSysVal = 0, sumAbsDivVal = 0;
+      let plusVal = 0, minusVal = 0;
+
+      let postExactItems = 0;
+      let recountsUsed = 0;
+      let auditedCount = 0;
+
+      for (const it of state.items) {
+        if (it.recounted) recountsUsed++;
+        if (it.adjusted) auditedCount++;
+
+        const activeQty = getActiveCount(it);
+        const divQty = activeQty - it.sysQty;
+        const divVal = divQty * it.unitCost;
+
+        if (divQty === 0) exactItems++;
+        if (it.abc === "A") {
+          totalA++;
+          if (divQty === 0) exactA++;
+        }
+
+        sumSysQty += it.sysQty;
+        sumAbsDivQty += Math.abs(divQty);
+
+        sumSysVal += it.sysQty * it.unitCost;
+        sumAbsDivVal += Math.abs(divVal);
+
+        if (divVal > 0) plusVal += divVal;
+        if (divVal < 0) minusVal += Math.abs(divVal);
+
+        // Pós-ajuste validado
+        if (it.adjusted) {
+          if (Number(it.userFinalQty) === it.expectedFinalQty) postExactItems++;
+        } else if (divQty === 0) {
+          postExactItems++;
+        }
+      }
+
+      const accItems = totalItems > 0 ? (exactItems / totalItems) * 100 : 100;
+      const accA = totalA > 0 ? (exactA / totalA) * 100 : 100;
+      const accQty = sumSysQty > 0 ? Math.max(0, (1 - sumAbsDivQty / sumSysQty) * 100) : 100;
+      const accVal = sumSysVal > 0 ? Math.max(0, (1 - sumAbsDivVal / sumSysVal) * 100) : 100;
+      const grossImpact = plusVal + minusVal;
+      const netImpact = plusVal - minusVal;
+      const postAccItems = totalItems > 0 ? (postExactItems / totalItems) * 100 : 100;
+
+      return {
+        totalItems, exactItems, totalA, exactA,
+        accItems, accA, accQty, accVal,
+        plusVal, minusVal, grossImpact, netImpact,
+        hasCompensation: plusVal > 0 && minusVal > 0,
+        recountsUsed, auditedCount, postAccItems
+      };
+    }
+
+    /* ==========================================================================
+       7. AÇÕES DO ANALISTA (SELECIONAR, RECONTAR, EFETIVAR AJUSTE)
+       ========================================================================== */
+    function selectItem(sku) {
+      state.selectedSku = sku;
+      state.pendingWarning = null;
+      renderAll();
+    }
+
+    function triggerRecount(sku) {
+      const it = getItemBySku(sku || state.selectedSku);
+      if (!it) return;
+      if (it.recounted) {
+        showToast(`ℹ️ O SKU ${it.sku} já passou pela 2ª contagem.`);
+        return;
+      }
+      it.recounted = true;
+      state.pendingWarning = null;
+      renderAll();
+      showToast(`🔄 2ª Contagem concluída para ${it.sku}: ${it.count2} ${it.unit} (+${RECOUNT_MIN} min / R$ ${RECOUNT_COST}).`);
+    }
+
+    function updateDraftField(field, value) {
+      const it = getItemBySku(state.selectedSku);
+      if (!it) return;
+      it[field] = value;
+      state.pendingWarning = null;
+      renderRightPanel();
+    }
+
+    function quickSetFinalQty(val) {
+      const it = getItemBySku(state.selectedSku);
+      if (!it) return;
+      it.userFinalQty = String(val);
+      state.pendingWarning = null;
+      renderRightPanel();
+    }
+
+    function saveAdjustment(force = false) {
+      const it = getItemBySku(state.selectedSku);
+      if (!it) return;
+
+      if (!it.userCause) {
+        showToast("⚠️ Selecione a Causa Raiz Identificada no painel central antes de efetivar.");
+        return;
+      }
+      if (!it.userTreat) {
+        showToast("⚠️ Selecione o Código de Tratativa / Movimento antes de efetivar.");
+        return;
+      }
+      if (it.userFinalQty === "" || isNaN(Number(it.userFinalQty))) {
+        showToast("⚠️ Informe o Novo Saldo Validado (Sistema Pós-Ajuste).");
+        return;
+      }
+
+      const finalNum = Number(it.userFinalQty);
+      const activeCount = getActiveCount(it);
+
+      // Validação pedagógica imediata antes de gravar
+      if (!force) {
+        let warnMsg = "";
+        if (it.userCause === "erro_unidade" && it.userTreat === "M06") {
+          warnMsg = "Você identificou Erro de Unidade/Conversão (CX vs UN), mas escolheu M06 (Baixa por Avaria/Perda). Em erros de conversão, o correto é revisar o cadastro (M04)!";
+        } else if (it.userCause === "erro_enderecamento" && it.userTreat === "M06") {
+          warnMsg = "O estoque foi localizado em outro corredor (erro de endereçamento), portanto não houve perda física. Considere M05 (Transferência interna).";
+        } else if (it.userCause === "sem_divergencia" && finalNum !== it.sysQty) {
+          warnMsg = `Você marcou 'Sem divergência', mas está alterando o saldo de ${it.sysQty} para ${finalNum}. Revise o novo saldo ou a causa raiz.`;
+        } else if (it.needsRecount && !it.recounted && it.count1 !== it.count2) {
+          warnMsg = "Atenção: há indícios de erro na 1ª contagem ou de estoque em outro local. Recomenda-se acionar a 2ª Contagem (Recontagem) antes de efetivar o ajuste!";
+        } else if (finalNum !== activeCount && it.userTreat !== "M01" && it.userTreat !== "M05") {
+          warnMsg = `O Novo Saldo Validado (${finalNum}) está diferente da contagem física ativa (${activeCount}). Tem certeza de que deseja gravar assim?`;
+        }
+
+        if (warnMsg) {
+          state.pendingWarning = { sku: it.sku, message: warnMsg };
+          renderRightPanel();
+          return;
+        }
+      }
+
+      it.adjusted = true;
+      state.pendingWarning = null;
+      renderAll();
+      showToast(`💾 Ajuste efetivado para ${it.sku} (${it.userTreat} → Saldo: ${finalNum} ${it.unit}).`);
+    }
+
+    /* ==========================================================================
+       8. RENDERIZAÇÃO DA INTERFACE
+       ========================================================================== */
+    function renderAll() {
+      const m = computeAccuracyMetrics();
+      document.getElementById("progressChip").textContent = `${m.auditedCount} / ${m.totalItems} itens auditados`;
+      document.getElementById("recountChip").textContent =
+        `🔄 Recontagens: ${m.recountsUsed} (+${m.recountsUsed * RECOUNT_MIN} min | R$ ${m.recountsUsed * RECOUNT_COST})`;
+
+      renderTable();
+      renderDiagnosisPanel();
+      renderRightPanel(m);
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("itemsTableBody");
+      const filtered = state.items.filter(it => {
+        if (state.abcFilter !== "ALL" && it.abc !== state.abcFilter) return false;
+        const div = getActiveCount(it) - it.sysQty;
+        if (state.statusFilter === "pending" && it.adjusted) return false;
+        if (state.statusFilter === "divergent" && div === 0) return false;
+        if (state.statusFilter === "adjusted" && !it.adjusted) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; padding:24px; color:var(--text-light);">Nenhum item encontrado neste filtro.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(it => {
+        const activeCount = getActiveCount(it);
+        const divQty = activeCount - it.sysQty;
+        const divPct = it.sysQty > 0 ? (divQty / it.sysQty) * 100 : 0;
+        const divVal = divQty * it.unitCost;
+        const isHighAlert = (Math.abs(divVal) >= 1000 || (it.abc === "A" && divQty !== 0)) && !it.adjusted;
+        const isSelected = it.sku === state.selectedSku;
+
+        const divCls = divQty < 0 ? "div-neg" : divQty > 0 ? "div-pos" : "div-zero";
+        const sign = divQty > 0 ? "+" : "";
+
+        let stBadge = `<span class="badge st-pending">Pendente</span>`;
+        if (it.adjusted) stBadge = `<span class="badge st-adjusted">Ajustado ✓</span>`;
+        else if (divQty === 0) stBadge = `<span class="badge st-ok">Sem Diverg.</span>`;
+        else if (it.recounted || it.userCause) stBadge = `<span class="badge st-analysis">Em Análise</span>`;
+
+        return `
+          <tr class="inv-row ${isSelected ? "selected" : ""} ${isHighAlert ? "high-alert" : ""}" onclick="selectItem('${it.sku}')">
+            <td>
+              <span class="sku-tag">${it.sku}</span>
+              <span class="badge abc-${it.abc}">${it.abc}</span>
+              <span style="font-size:10px; color:var(--text-light); font-weight:700;">${it.unit}</span>
+              <span class="item-desc-cell">${it.desc}</span>
+            </td>
+            <td class="num-right">${it.sysQty}</td>
+            <td class="num-right">${it.count1}</td>
+            <td class="num-right">${it.recounted ? `<span style="color:#6d28d9;">${it.count2}</span>` : "—"}</td>
+            <td class="num-right ${divCls}">${sign}${divQty}<br/><span style="font-size:10px;">(${sign}${fmtPct(divPct)})</span></td>
+            <td class="num-right ${divCls}">
+              ${sign}${fmtBRL(divVal)}
+              <br/><span style="font-size:10px; color:var(--text-light); font-weight:600;">Un: ${fmtBRL(it.unitCost)}</span>
+            </td>
+            <td>${stBadge}</td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function renderDiagnosisPanel() {
+      const it = getItemBySku(state.selectedSku);
+      const body = document.getElementById("diagnosisBody");
+      if (!it) {
+        body.innerHTML = `<p style="color:var(--text-muted);">Selecione um item na tabela à esquerda.</p>`;
+        return;
+      }
+
+      document.getElementById("selectedSkuBadge").textContent = `${it.sku} • Classe ${it.abc}`;
+
+      const activeCount = getActiveCount(it);
+      const divQty = activeCount - it.sysQty;
+      const divVal = divQty * it.unitCost;
+      const divColor = divQty < 0 ? "var(--red)" : divQty > 0 ? "var(--blue)" : "var(--green)";
+      const sign = divQty > 0 ? "+" : "";
+
+      const evHtml = it.evidences.map(ev => `
+        <div class="evidence-card">
+          <div class="evidence-source"><span>📌 ${ev.src}</span><span>Log Operacional</span></div>
+          <div>${ev.text}</div>
+        </div>
+      `).join("");
+
+      const recountEvHtml = it.recounted ? `
+        <div class="evidence-card recount-ev">
+          <div class="evidence-source"><span>🔄 Resultado da 2ª Contagem (Recontagem)</span><span>Validado</span></div>
+          <div><strong>${it.recountNote}</strong></div>
+        </div>
+      ` : "";
+
+      body.innerHTML = `
+        <div class="item-hero">
+          <div class="item-hero-top">
+            <div>
+              <strong style="font-size:14px;">${it.sku} — ${it.desc}</strong>
+            </div>
+            <span class="badge abc-${it.abc}">Classe ${it.abc}</span>
+          </div>
+          <div class="item-hero-meta">
+            <span class="meta-tag">📍 End.: ${it.address}</span>
+            <span class="meta-tag">📦 Fator: ${it.packFactor}</span>
+            <span class="meta-tag">💰 Custo Un.: ${fmtBRL(it.unitCost)}</span>
+          </div>
+          <div class="compare-strip">
+            <div class="cmp-box"><span>Saldo Sistema</span><strong>${it.sysQty} ${it.unit}</strong></div>
+            <div class="cmp-box"><span>${it.recounted ? "2ª Contagem" : "1ª Contagem"}</span><strong>${activeCount} ${it.unit}</strong></div>
+            <div class="cmp-box"><span>Divergência</span><strong style="color:${divColor}">${sign}${divQty} (${sign}${fmtBRL(divVal)})</strong></div>
+          </div>
+        </div>
+
+        <div class="recount-banner ${it.recounted ? "done" : ""}">
+          <div style="font-size:12px;">
+            ${it.recounted
+              ? `<strong>✓ 2ª Contagem Realizada:</strong> Saldo físico recontado = <strong>${it.count2} ${it.unit}</strong>.`
+              : `<strong>Suspeita de erro na 1ª contagem?</strong><br/><span style="font-size:11px; color:var(--text-muted);">Custo simulado: +${RECOUNT_MIN} min / R$ ${RECOUNT_COST},00</span>`
+            }
+          </div>
+          <button class="btn btn-sm ${it.recounted ? "btn-outline" : "btn-warning"}" onclick="triggerRecount('${it.sku}')" ${it.recounted ? "disabled" : ""}>
+            ${it.recounted ? "Recontado ✓" : "🔍 Acionar 2ª Contagem"}
+          </button>
+        </div>
+
+        <h3 style="font-size:12px; text-transform:uppercase; color:var(--text-muted); margin-bottom:6px;">Evidências e Registros Operacionais</h3>
+        <div class="evidence-list">
+          ${evHtml}
+          ${recountEvHtml}
+        </div>
+
+        <div class="form-box">
+          <div class="form-group" style="margin-bottom:0;">
+            <label for="causeSelect">Causa Raiz Identificada (Obrigatório)</label>
+            <select id="causeSelect" class="form-select" onchange="updateDraftField('userCause', this.value)">
+              <option value="">-- Selecione a causa raiz após analisar as evidências --</option>
+              ${CAUSES.map(c => `<option value="${c.id}" ${it.userCause === c.id ? "selected" : ""}>${c.label}</option>`).join("")}
+            </select>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderRightPanel(metricsObj) {
+      const m = metricsObj || computeAccuracyMetrics();
+
+      // Seção A: KPIs em Tempo Real
+      const metaABadge = m.accA >= 98 ? `<span class="meta-badge meta-ok">Meta ≥98% ✓</span>` : `<span class="meta-badge meta-bad">Abaixo Meta 98%</span>`;
+      const metaGBadge = m.accItems >= 95 ? `<span class="meta-badge meta-ok">Meta ≥95% ✓</span>` : `<span class="meta-badge meta-bad">Abaixo Meta 95%</span>`;
+
+      document.getElementById("kpiContainer").innerHTML = `
+        <div class="kpi-section">
+          <div class="kpi-header-row">
+            <span>KPIs de Acuracidade do Ciclo</span>
+            <span style="color:#38bdf8;">Pós-Ajustes: ${fmtPct(m.postAccItems)}</span>
+          </div>
+
+          <div class="kpi-grid-2">
+            <div class="kpi-card">
+              <span class="lbl">Acuracidade Geral (SKUs)</span>
+              <strong class="val">${fmtPct(m.accItems)}</strong> ${metaGBadge}
+              <div style="font-size:10.5px; color:#94a3b8;">${m.exactItems}/${m.totalItems} SKUs exatos</div>
+            </div>
+            <div class="kpi-card">
+              <span class="lbl">Acuracidade Classe A</span>
+              <strong class="val">${fmtPct(m.accA)}</strong> ${metaABadge}
+              <div style="font-size:10.5px; color:#94a3b8;">${m.exactA}/${m.totalA} SKUs Classe A</div>
+            </div>
+            <div class="kpi-card">
+              <span class="lbl">Acuracidade por Quantidade</span>
+              <strong class="val">${fmtPct(m.accQty)}</strong>
+            </div>
+            <div class="kpi-card">
+              <span class="lbl">Acuracidade por Valor (R$)</span>
+              <strong class="val">${fmtPct(m.accVal)}</strong>
+            </div>
+          </div>
+
+          <div class="fin-grid">
+            <div class="fin-item"><span>Sobras (+)</span><strong style="color:#60a5fa;">+${fmtBRL(m.plusVal)}</strong></div>
+            <div class="fin-item"><span>Faltas (−)</span><strong style="color:#f87171;">−${fmtBRL(m.minusVal)}</strong></div>
+            <div class="fin-item"><span>Impacto Bruto</span><strong style="color:#fbbf24;">${fmtBRL(m.grossImpact)}</strong></div>
+            <div class="fin-item"><span>Impacto Líquido</span><strong>${m.netImpact >= 0 ? "+" : ""}${fmtBRL(m.netImpact)}</strong></div>
+          </div>
+
+          ${m.hasCompensation ? `
+            <div class="comp-alert">
+              <strong>⚠️ Alerta de Furo Compensatório:</strong> O impacto líquido parece menor porque sobras estão compensando faltas. Em auditoria de estoque, analise sempre o <strong>Impacto Bruto (${fmtBRL(m.grossImpact)})</strong>!
+            </div>
+          ` : ""}
+        </div>
+      `;
+
+      // Seção B: Formulário de Ajuste do Item Selecionado
+      const it = getItemBySku(state.selectedSku);
+      const adjBox = document.getElementById("adjustmentContainer");
+      if (!it) {
+        adjBox.innerHTML = "";
+        return;
+      }
+
+      const activeCount = getActiveCount(it);
+      const finalVal = it.userFinalQty === "" ? activeCount : Number(it.userFinalQty);
+      const deltaQty = finalVal - it.sysQty;
+      const deltaBRL = deltaQty * it.unitCost;
+      const sign = deltaQty > 0 ? "+" : "";
+
+      const warnHtml = (state.pendingWarning && state.pendingWarning.sku === it.sku) ? `
+        <div class="pedagogic-warn">
+          <strong>🛑 Revisão Pedagógica:</strong> ${state.pendingWarning.message}
+          <div class="pedagogic-warn-actions">
+            <button class="btn btn-sm btn-outline" onclick="state.pendingWarning=null; renderRightPanel();">Voltar e Revisar</button>
+            <button class="btn btn-sm btn-warning" onclick="saveAdjustment(true)">Forçar Gravação Assim Mesmo</button>
+          </div>
+        </div>
+      ` : "";
+
+      adjBox.innerHTML = `
+        <div class="form-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="font-size:13px;">Ajuste de Inventário: ${it.sku}</strong>
+            ${it.adjusted ? `<span class="badge st-adjusted">Ajustado ✓</span>` : `<span class="badge st-pending">Aguardando</span>`}
+          </div>
+
+          <div class="form-group">
+            <label for="treatSelect">Tratativa / Código de Movimento</label>
+            <select id="treatSelect" class="form-select" onchange="updateDraftField('userTreat', this.value)">
+              <option value="">-- Selecione a tratativa operacional --</option>
+              ${TREATMENTS.map(t => `<option value="${t.id}" ${it.userTreat === t.id ? "selected" : ""}>${t.label}</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="finalQtyInput">Novo Saldo Validado (Sistema Pós-Ajuste)</label>
+            <input id="finalQtyInput" type="number" min="0" class="form-input"
+                   placeholder="Ex: ${activeCount}"
+                   value="${it.userFinalQty}"
+                   oninput="updateDraftField('userFinalQty', this.value)" />
+            <div class="quick-fill-row">
+              <button type="button" class="btn btn-sm btn-outline" style="flex:1; justify-content:center;" onclick="quickSetFinalQty(${it.sysQty})">= Sistema (${it.sysQty})</button>
+              <button type="button" class="btn btn-sm btn-outline" style="flex:1; justify-content:center;" onclick="quickSetFinalQty(${activeCount})">= Físico (${activeCount})</button>
+            </div>
+          </div>
+
+          <div class="adj-preview">
+            <span>Ajuste a Lançar: ${sign}${deltaQty} ${it.unit}</span>
+            <span>${sign}${fmtBRL(deltaBRL)}</span>
+          </div>
+
+          <div class="form-group">
+            <label for="notesInput">Observação / Justificativa (Opcional)</label>
+            <input id="notesInput" type="text" class="form-input"
+                   placeholder="Ex: OP-4410 baixada retroativamente / RNC aberta..."
+                   value="${it.userNotes}"
+                   oninput="updateDraftField('userNotes', this.value)" />
+          </div>
+
+          ${warnHtml}
+
+          <button class="btn btn-primary" style="width:100%; justify-content:center;" onclick="saveAdjustment(false)">
+            💾 Efetivar Ajuste de Inventário
+          </button>
+        </div>
+      `;
+    }
+
+    /* ==========================================================================
+       9. RELATÓRIO FINAL DE AUDITORIA (0 A 100 PONTOS)
+       ========================================================================== */
+    function openEvaluationModal() {
+      const m = computeAccuracyMetrics();
+      const n = state.items.length;
+
+      let causeHits = 0;
+      let adjHits = 0;
+      let recountScoreRaw = 0;
+      let recountMaxRaw = 0;
+
+      const rowsHtml = state.items.map(it => {
+        const causeOk = it.userCause === it.expectedCause;
+        const treatOk = it.userTreat === it.expectedTreat;
+        const qtyOk = it.adjusted && Number(it.userFinalQty) === it.expectedFinalQty;
+
+        if (causeOk) causeHits++;
+        if (treatOk && qtyOk) adjHits += 1;
+        else if (qtyOk || treatOk) adjHits += 0.5;
+
+        // Pontuação estratégica de recontagem
+        recountMaxRaw += 1;
+        if (it.needsRecount) {
+          recountScoreRaw += it.recounted ? 1 : 0;
+        } else {
+          recountScoreRaw += it.recounted ? 0.3 : 1; // Penaliza desperdício em item sem divergência
+        }
+
+        const causeLbl = (CAUSES.find(c => c.id === it.userCause) || { label: "Não informada" }).label;
+        const expCauseLbl = (CAUSES.find(c => c.id === it.expectedCause) || { label: "" }).label;
+        const icon = (causeOk && treatOk && qtyOk) ? "✅" : (qtyOk ? "⚠️" : "❌");
+
+        return `
+          <tr>
+            <td><strong>${it.sku}</strong> <span class="badge abc-${it.abc}">${it.abc}</span><br/><span style="font-size:11px; color:var(--text-muted);">${it.desc}</span></td>
+            <td>
+              Sua: <strong>${causeLbl.split("/")[0]}</strong><br/>
+              Gabarito: <strong style="color:var(--blue);">${expCauseLbl.split("/")[0]}</strong>
+            </td>
+            <td>
+              Sua: <strong>${it.userTreat || "—"} → ${it.adjusted ? it.userFinalQty : "—"} ${it.unit}</strong><br/>
+              Gabarito: <strong style="color:var(--green);">${it.expectedTreat} → ${it.expectedFinalQty} ${it.unit}</strong>
+            </td>
+            <td>${icon} ${it.explanation}</td>
+          </tr>
+        `;
+      }).join("");
+
+      const ptsCause = Math.round((causeHits / n) * 35);
+      const ptsAdj = Math.round((adjHits / n) * 35);
+      const ptsRecount = Math.round((recountScoreRaw / recountMaxRaw) * 15);
+      const ptsComplete = Math.round((m.auditedCount / n) * 15);
+      const totalScore = ptsCause + ptsAdj + ptsRecount + ptsComplete;
+
+      const ringColor = totalScore >= 85 ? "#16a34a" : totalScore >= 65 ? "#d97706" : "#dc2626";
+      const badgeTitle =
+        totalScore >= 90 ? "Auditor Sênior 🏆" :
+        totalScore >= 75 ? "Analista Pleno ✅" :
+        totalScore >= 55 ? "Em Desenvolvimento ⚠️" :
+        "Crítico — Revisar Procedimentos ❌";
+
+      document.getElementById("evalModalBody").innerHTML = `
+        <div class="score-hero">
+          <div class="score-ring" style="background:${ringColor}">
+            ${totalScore}
+            <small>/ 100</small>
+          </div>
+          <div>
+            <h3 style="font-size:16px; margin-bottom:4px;">${badgeTitle}</h3>
+            <p style="font-size:12.5px; color:#475569;">
+              Acuracidade Inicial: <strong>${fmtPct(m.accItems)}</strong> (SKUs) | <strong>${fmtPct(m.accVal)}</strong> (Valor) •
+              Impacto Bruto: <strong>${fmtBRL(m.grossImpact)}</strong> •
+              Recontagens: <strong>${m.recountsUsed}</strong> (R$ ${m.recountsUsed * RECOUNT_COST})
+            </p>
+          </div>
+        </div>
+
+        <div class="pillars-grid">
+          <div class="pillar-card">
+            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+              <span>1. Identificação de Causa Raiz</span><span>${ptsCause} / 35</span>
+            </div>
+            <div class="pillar-bar-track"><div class="pillar-bar-fill" style="width:${(ptsCause/35)*100}%"></div></div>
+          </div>
+          <div class="pillar-card">
+            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+              <span>2. Coerência de Ajustes e Tratativa</span><span>${ptsAdj} / 35</span>
+            </div>
+            <div class="pillar-bar-track"><div class="pillar-bar-fill" style="width:${(ptsAdj/35)*100}%"></div></div>
+          </div>
+          <div class="pillar-card">
+            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+              <span>3. Uso Estratégico da Recontagem</span><span>${ptsRecount} / 15</span>
+            </div>
+            <div class="pillar-bar-track"><div class="pillar-bar-fill" style="width:${(ptsRecount/15)*100}%"></div></div>
+          </div>
+          <div class="pillar-card">
+            <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+              <span>4. Completude da Auditoria</span><span>${ptsComplete} / 15</span>
+            </div>
+            <div class="pillar-bar-track"><div class="pillar-bar-fill" style="width:${(ptsComplete/15)*100}%"></div></div>
+          </div>
+        </div>
+
+        <h4 style="font-size:13px; margin-bottom:6px;">Gabarito Técnico Item a Item:</h4>
+        <table class="audit-table">
+          <thead>
+            <tr>
+              <th>SKU / Classe</th>
+              <th>Causa Raiz</th>
+              <th>Tratativa &amp; Saldo Final</th>
+              <th>Explicação Pedagógica</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      `;
+
+      document.getElementById("evalModal").classList.add("open");
+    }
+
+    /* ==========================================================================
+       10. EVENT LISTENERS E INICIALIZAÇÃO
+       ========================================================================== */
+    document.getElementById("scenarioSelect").addEventListener("change", (e) => {
+      loadScenario(Number(e.target.value));
+    });
+
+    document.getElementById("btnRandom").addEventListener("click", generateRandomCycle);
+
+    document.getElementById("btnGuide").addEventListener("click", () => {
+      document.getElementById("guideModal").classList.add("open");
+    });
+
+    document.getElementById("btnTopRecount").addEventListener("click", () => {
+      triggerRecount(state.selectedSku);
+    });
+
+    document.getElementById("btnEvaluate").addEventListener("click", openEvaluationModal);
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      loadScenario(state.scenarioIndex);
+      showToast("↺ Inventário cíclico reiniciado.");
+    });
+
+    document.getElementById("btnNextScenario").addEventListener("click", () => {
+      document.getElementById("evalModal").classList.remove("open");
+      const next = (state.scenarioIndex + 1) % SCENARIOS.length;
+      document.getElementById("scenarioSelect").value = String(next);
+      loadScenario(next);
+    });
+
+    document.querySelectorAll("#abcFilterGroup .pill-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#abcFilterGroup .pill-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.abcFilter = btn.dataset.abc;
+        renderTable();
+      });
+    });
+
+    document.querySelectorAll("#statusFilterGroup .pill-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#statusFilterGroup .pill-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.statusFilter = btn.dataset.st;
+        renderTable();
+      });
+    });
+
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.close).classList.remove("open");
+      });
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      });
+    });
+
+    // Inicializar no Cenário 1
+    loadScenario(0);
+  </script>
+</body>
+</html>
